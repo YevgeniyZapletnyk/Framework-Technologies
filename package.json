@@ -1,0 +1,45 @@
+{
+  "name": "framework-technologies-lab3-common",
+  "version": "1.0.0",
+  "main": "app.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "imports": {
+    "#controllers/*": "./controllers/*.js",
+    "#routes/*": "./routes/*.js",
+    "#services/*": "./services/*.js",
+    "#repositories/*": "./repositories/*.js",
+    "#validators/*": "./validators/*.js",
+    "#utils/*": "./utils/*.js",
+    "#data/*": "./data/*.js",
+    "#constants/*": "./constants/*.js",
+    "#config": "./config.js"
+  },
+  "scripts": {
+    "start": "node --env-file=.env app.js",
+    "dev": "node --watch --env-file=.env app.js",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run lint && npm run format:check",
+    "predev": "npm run check"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/YevgeniyZapletnyk/Framework-Technologies.git"
+  },
+  "dependencies": {
+    "ajv": "^8.18.0",
+    "ajv-formats": "^3.0.1",
+    "fastify": "^5.8.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.0.3",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-prettier": "^5.5.5",
+    "prettier": "^3.8.1"
+  }
+}

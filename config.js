@@ -3,17 +3,17 @@ const HOSTNAME = process.env.HOSTNAME;
 const NODE_ENV = process.env.NODE_ENV;
 
 if (!PORT || !HOSTNAME || !NODE_ENV) {
-    console.error("Missing environment variables");
-    process.exit(1);
+  console.error('Missing environment variables');
+  process.exit(1);
 }
 
-if (!["development", "production"].includes(NODE_ENV)) {
-    console.error("NODE_ENV must be development or production");
-    process.exit(1);
+if (!['development', 'production'].includes(NODE_ENV)) {
+  console.error('NODE_ENV must be development or production');
+  process.exit(1);
 }
 
 module.exports = {
-    PORT,
-    HOSTNAME,
-    NODE_ENV
+  PORT,
+  HOSTNAME,
+  NODE_ENV,
 };
