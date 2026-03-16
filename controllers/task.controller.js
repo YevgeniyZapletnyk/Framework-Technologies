@@ -1,5 +1,8 @@
 import service from '#services/task.service';
-import { validateCreateTask } from '#validators/task.validator';
+import {
+  validateCreateTask,
+  validateUpdateTask,
+} from '#validators/task.validator';
 import log from '#utils/logger';
 
 function getTasks(req, res) {
@@ -66,7 +69,83 @@ function createTask(req, res) {
   });
 }
 
+function updateTask(req, res, id) {
+  let body = '';
+
+  req.on('data', (chunk) => (body += chunk.toString()));
+
+  req.on('end', () => {
+    try {
+      const data = JSON.parse(body);
+
+      const valid = validateUpdateTask(data);
+
+      if (!valid) {
+        res.statusCode = 400;
+
+        return res.end(
+          JSON.stringify({
+            error: 'Validation failed',
+            details: validateUpdateTask.errors,
+          }),
+        );
+      }
+
+      const updatedTask = service.updateTask(id, data);
+
+      if (!updatedTask) {
+        res.statusCode = 404;
+        return res.end(
+          JSON.stringify({
+            error: 'Task not found',
+          }),
+        );
+      }
+
+      res.statusCode = 200;
+
+      log('INFO', req.method, `/tasks/${id}`, 200, 'Task updated');
+
+      res.end(
+        JSON.stringify({
+          message: 'Updated',
+          task: updatedTask,
+        }),
+      );
+    } catch {
+      res.statusCode = 400;
+
+      res.end(
+        JSON.stringify({
+          error: 'Invalid JSON',
+        }),
+      );
+    }
+  });
+}
+
+function deleteTask(req, res, id) {
+  const success = service.deleteTask(id);
+
+  if (!success) {
+    res.statusCode = 404;
+    return res.end(
+      JSON.stringify({
+        error: 'Task not found',
+      }),
+    );
+  }
+
+  res.statusCode = 204;
+
+  log('INFO', req.method, `/tasks/${id}`, 204, 'Task deleted');
+
+  res.end();
+}
+
 export default {
   getTasks,
   createTask,
+  updateTask,
+  deleteTask,
 };

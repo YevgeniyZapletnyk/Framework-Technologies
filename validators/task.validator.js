@@ -15,6 +15,18 @@ const createTaskSchema = {
   additionalProperties: false,
 };
 
-const validateCreateTask = ajv.compile(createTaskSchema);
+const updateTaskSchema = {
+  type: 'object',
+  properties: {
+    title: { type: 'string' },
+    priority: { type: 'string' },
+    done: { type: 'boolean' },
+  },
+  additionalProperties: false,
+  minProperties: 1,
+};
 
-export { validateCreateTask };
+const validateCreateTask = ajv.compile(createTaskSchema);
+const validateUpdateTask = ajv.compile(updateTaskSchema);
+
+export { validateCreateTask, validateUpdateTask };

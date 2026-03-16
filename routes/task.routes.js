@@ -11,6 +11,20 @@ function taskRoutes(req, res, pathname) {
     return true;
   }
 
+  const parts = pathname.split('/');
+
+  if (req.method === 'PATCH' && parts[1] === 'tasks' && parts.length === 3) {
+    const id = parseInt(parts[2]);
+    controller.updateTask(req, res, id);
+    return true;
+  }
+
+  if (req.method === 'DELETE' && parts[1] === 'tasks' && parts.length === 3) {
+    const id = parseInt(parts[2]);
+    controller.deleteTask(req, res, id);
+    return true;
+  }
+
   return false;
 }
 

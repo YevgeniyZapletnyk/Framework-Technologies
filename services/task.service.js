@@ -28,7 +28,17 @@ function createTask(data) {
   return newTask;
 }
 
+function updateTask(id, data) {
+  return repository.update(id, data);
+}
+
+function deleteTask(id) {
+  return repository.remove(id);
+}
+
 export default {
   getTasks,
   createTask,
+  updateTask,
+  deleteTask,
 };
