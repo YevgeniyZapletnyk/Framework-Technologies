@@ -1,4 +1,4 @@
-const repository = require('#repositories/task.repository');
+import repository from '#repositories/task.repository';
 
 function getTasks(priority) {
   let tasks = repository.findAll();
@@ -28,7 +28,7 @@ function createTask(data) {
   return newTask;
 }
 
-module.exports = {
+export default {
   getTasks,
   createTask,
 };

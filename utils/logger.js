@@ -1,4 +1,4 @@
-const config = require('../config');
+import config from '#config';
 
 function log(level, method, path, status, message = '') {
   const time = new Date().toISOString();
@@ -12,4 +12,4 @@ function log(level, method, path, status, message = '') {
   );
 }
 
-module.exports = log;
+export default log;

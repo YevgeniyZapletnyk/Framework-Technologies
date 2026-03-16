@@ -1,6 +1,7 @@
 {
   "name": "framework-technologies-lab3-common",
   "version": "1.0.0",
+  "type": "module",
   "main": "app.js",
   "engines": {
     "node": ">=18"

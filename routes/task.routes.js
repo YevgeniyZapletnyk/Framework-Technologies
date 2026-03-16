@@ -1,4 +1,4 @@
-const controller = require('#controllers/task.controller');
+import controller from '#controllers/task.controller';
 
 function taskRoutes(req, res, pathname) {
   if (req.method === 'GET' && pathname === '/tasks') {
@@ -14,4 +14,4 @@ function taskRoutes(req, res, pathname) {
   return false;
 }
 
-module.exports = taskRoutes;
+export default taskRoutes;

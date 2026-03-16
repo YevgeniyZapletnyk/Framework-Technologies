@@ -1,5 +1,5 @@
-const Ajv = require('ajv');
-const addFormats = require('ajv-formats');
+import Ajv from 'ajv';
+import addFormats from 'ajv-formats';
 
 const ajv = new Ajv();
 addFormats(ajv);
@@ -17,6 +17,4 @@ const createTaskSchema = {
 
 const validateCreateTask = ajv.compile(createTaskSchema);
 
-module.exports = {
-  validateCreateTask,
-};
+export { validateCreateTask };

@@ -1,4 +1,4 @@
-const { getTasks, setTasks } = require('#data/tasks.data');
+import { getTasks, setTasks } from '#data/tasks.data';
 
 function findAll() {
   return getTasks();
@@ -36,7 +36,7 @@ function remove(id) {
   return true;
 }
 
-module.exports = {
+export default {
   findAll,
   findById,
   create,

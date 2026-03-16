@@ -12,8 +12,10 @@ if (!['development', 'production'].includes(NODE_ENV)) {
   process.exit(1);
 }
 
-module.exports = {
+const config = {
   PORT,
   HOSTNAME,
   NODE_ENV,
 };
+
+export default config;

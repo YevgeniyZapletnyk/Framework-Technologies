@@ -1,6 +1,6 @@
-const { createServer } = require('node:http');
-const config = require('./config');
-const taskRoutes = require('./routes/task.routes');
+import { createServer } from 'node:http';
+import config from '#config';
+import taskRoutes from '#routes/task.routes';
 
 const server = createServer((req, res) => {
   const parsedUrl = new URL(req.url, `http://${req.headers.host}`);
@@ -15,6 +15,9 @@ const server = createServer((req, res) => {
       JSON.stringify({
         pid: process.pid,
         nodeVersion: process.version,
+        platform: process.platform,
+        uptime: process.uptime(),
+        memoryUsage: process.memoryUsage(),
       }),
     );
   }

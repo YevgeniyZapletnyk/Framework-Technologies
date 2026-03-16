@@ -8,7 +8,4 @@ function setTasks(tasks) {
   TASKS = tasks;
 }
 
-module.exports = {
-  getTasks,
-  setTasks,
-};
+export { getTasks, setTasks };

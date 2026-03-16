@@ -1,6 +1,6 @@
-const service = require('#services/task.service');
-const { validateCreateTask } = require('#validators/task.validator');
-const log = require('#utils/logger');
+import service from '#services/task.service';
+import { validateCreateTask } from '#validators/task.validator';
+import log from '#utils/logger';
 
 function getTasks(req, res) {
   const url = new URL(req.url, `http://${req.headers.host}`);
@@ -66,7 +66,7 @@ function createTask(req, res) {
   });
 }
 
-module.exports = {
+export default {
   getTasks,
   createTask,
 };
