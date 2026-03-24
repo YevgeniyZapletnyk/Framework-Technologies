@@ -1,31 +1,70 @@
 import controller from '#controllers/task.controller';
+import {
+  taskSchema,
+  taskCreateBodySchema,
+  taskUpdateBodySchema,
+  taskIdParamsSchema,
+  taskQuerySchema,
+  taskListResponseSchema,
+  taskMutationResponseSchema,
+  taskDeleteResponseSchema,
+} from '#schemas/task.schema';
 
-function taskRoutes(req, res, pathname) {
-  if (req.method === 'GET' && pathname === '/tasks') {
-    controller.getTasks(req, res);
-    return true;
-  }
+async function taskRoutes(fastify) {
+  fastify.addSchema(taskSchema);
 
-  if (req.method === 'POST' && pathname === '/tasks') {
-    controller.createTask(req, res);
-    return true;
-  }
+  fastify.get(
+    '/tasks',
+    {
+      schema: {
+        querystring: taskQuerySchema,
+        response: {
+          200: taskListResponseSchema,
+        },
+      },
+    },
+    controller.getTasks,
+  );
 
-  const parts = pathname.split('/');
+  fastify.post(
+    '/tasks',
+    {
+      schema: {
+        body: taskCreateBodySchema,
+        response: {
+          201: taskMutationResponseSchema,
+        },
+      },
+    },
+    controller.createTask,
+  );
 
-  if (req.method === 'PATCH' && parts[1] === 'tasks' && parts.length === 3) {
-    const id = parseInt(parts[2]);
-    controller.updateTask(req, res, id);
-    return true;
-  }
+  fastify.patch(
+    '/tasks/:id',
+    {
+      schema: {
+        params: taskIdParamsSchema,
+        body: taskUpdateBodySchema,
+        response: {
+          200: taskMutationResponseSchema,
+        },
+      },
+    },
+    controller.updateTask,
+  );
 
-  if (req.method === 'DELETE' && parts[1] === 'tasks' && parts.length === 3) {
-    const id = parseInt(parts[2]);
-    controller.deleteTask(req, res, id);
-    return true;
-  }
-
-  return false;
+  fastify.delete(
+    '/tasks/:id',
+    {
+      schema: {
+        params: taskIdParamsSchema,
+        response: {
+          200: taskDeleteResponseSchema,
+        },
+      },
+    },
+    controller.deleteTask,
+  );
 }
 
 export default taskRoutes;

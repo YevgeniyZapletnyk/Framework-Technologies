@@ -5,7 +5,7 @@ function getTasks(priority) {
 
   if (priority) {
     tasks = tasks.filter(
-      (t) => t.priority.toLowerCase() === priority.toLowerCase(),
+      (task) => task.priority.toLowerCase() === priority.toLowerCase(),
     );
   }
 
@@ -14,7 +14,7 @@ function getTasks(priority) {
 
 function createTask(data) {
   const tasks = repository.findAll();
-  const lastId = tasks.length ? tasks[tasks.length - 1].id : 0;
+  const lastId = tasks.length > 0 ? tasks[tasks.length - 1].id : 0;
 
   const newTask = {
     id: lastId + 1,
@@ -24,7 +24,6 @@ function createTask(data) {
   };
 
   repository.create(newTask);
-
   return newTask;
 }
 

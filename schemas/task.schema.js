@@ -1,0 +1,96 @@
+import { PRIORITIES } from '#constants/index';
+
+const taskSchema = {
+  $id: 'Task',
+  type: 'object',
+  additionalProperties: false,
+  required: ['id', 'title', 'done', 'priority'],
+  properties: {
+    id: { type: 'integer' },
+    title: { type: 'string', minLength: 1 },
+    done: { type: 'boolean' },
+    priority: { type: 'string', enum: PRIORITIES },
+  },
+};
+
+const taskCreateBodySchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['title', 'priority'],
+  properties: {
+    title: { type: 'string', minLength: 1 },
+    done: { type: 'boolean' },
+    priority: { type: 'string', enum: PRIORITIES },
+  },
+};
+
+const taskUpdateBodySchema = {
+  type: 'object',
+  additionalProperties: false,
+  minProperties: 1,
+  properties: {
+    title: { type: 'string', minLength: 1 },
+    done: { type: 'boolean' },
+    priority: { type: 'string', enum: PRIORITIES },
+  },
+};
+
+const taskIdParamsSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['id'],
+  properties: {
+    id: { type: 'integer', minimum: 1 },
+  },
+};
+
+const taskQuerySchema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    priority: { type: 'string', enum: PRIORITIES },
+  },
+};
+
+const taskListResponseSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['count', 'items'],
+  properties: {
+    count: { type: 'integer' },
+    items: {
+      type: 'array',
+      items: { $ref: 'Task#' },
+    },
+  },
+};
+
+const taskMutationResponseSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['message', 'task'],
+  properties: {
+    message: { type: 'string' },
+    task: { $ref: 'Task#' },
+  },
+};
+
+const taskDeleteResponseSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['message'],
+  properties: {
+    message: { type: 'string' },
+  },
+};
+
+export {
+  taskSchema,
+  taskCreateBodySchema,
+  taskUpdateBodySchema,
+  taskIdParamsSchema,
+  taskQuerySchema,
+  taskListResponseSchema,
+  taskMutationResponseSchema,
+  taskDeleteResponseSchema,
+};

@@ -1,18 +1,23 @@
 const js = require('@eslint/js');
+const prettierConfig = require('eslint-config-prettier');
 const prettierPlugin = require('eslint-plugin-prettier');
 
 module.exports = [
+  {
+    ignores: ['node_modules/**'],
+  },
   js.configs.recommended,
+  prettierConfig,
   {
     files: ['**/*.js'],
     languageOptions: {
-      ecmaVersion: 2021,
       sourceType: 'module',
+      ecmaVersion: 'latest',
       globals: {
-        console: 'readonly',
         process: 'readonly',
-        setTimeout: 'readonly',
+        console: 'readonly',
         URL: 'readonly',
+        setTimeout: 'readonly',
       },
     },
     plugins: {
@@ -20,6 +25,8 @@ module.exports = [
     },
     rules: {
       'prettier/prettier': 'error',
+      'no-process-env': 'error',
+      'no-console': 'off',
     },
   },
 ];

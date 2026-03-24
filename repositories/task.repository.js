@@ -4,10 +4,6 @@ function findAll() {
   return getTasks();
 }
 
-function findById(id) {
-  return getTasks().find((t) => t.id === id);
-}
-
 function create(task) {
   const tasks = getTasks();
   tasks.push(task);
@@ -16,9 +12,11 @@ function create(task) {
 
 function update(id, updates) {
   const tasks = getTasks();
-  const index = tasks.findIndex((t) => t.id === id);
+  const index = tasks.findIndex((task) => task.id === id);
 
-  if (index === -1) return null;
+  if (index === -1) {
+    return null;
+  }
 
   tasks[index] = { ...tasks[index], ...updates };
   setTasks(tasks);
@@ -28,17 +26,18 @@ function update(id, updates) {
 
 function remove(id) {
   const tasks = getTasks();
-  const newTasks = tasks.filter((t) => t.id !== id);
+  const updatedTasks = tasks.filter((task) => task.id !== id);
 
-  if (tasks.length === newTasks.length) return false;
+  if (tasks.length === updatedTasks.length) {
+    return false;
+  }
 
-  setTasks(newTasks);
+  setTasks(updatedTasks);
   return true;
 }
 
 export default {
   findAll,
-  findById,
   create,
   update,
   remove,
