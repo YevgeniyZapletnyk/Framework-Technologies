@@ -4,9 +4,17 @@ import registerEnv from '#plugins/env.plugin';
 import registerSensible from '#plugins/sensible.plugin';
 import registerHelmet from '#plugins/helmet.plugin';
 import registerCors from '#plugins/cors.plugin';
+import registerMultipart from '#plugins/multipart.plugin';
+import registerStatic from '#plugins/static.plugin';
 import taskRoutes from '#routes/task.routes';
 import healthRoutes from '#routes/health.routes';
+import itemRoutes from '#routes/item.routes';
+import { taskSchema } from '#schemas/task.schema';
 import errorHandler from '#hooks/error-handler';
+import backupData from '#utils/backup';
+import { getModelHash } from '#utils/model';
+import { readJsonFile } from '#utils/file';
+import { VERSION_FILE } from '#utils/paths';
 
 function readNodeEnvFromDotenv() {
   try {
@@ -50,6 +58,19 @@ async function buildApp() {
   await registerHelmet(fastify);
   await registerCors(fastify);
   await registerSensible(fastify);
+  await registerMultipart(fastify);
+  await registerStatic(fastify);
+
+  const versionInfo = await readJsonFile(VERSION_FILE, null);
+  const currentModelHash = getModelHash();
+
+  if (versionInfo && versionInfo.hash !== currentModelHash) {
+    fastify.log.warn(
+      'Data schema changed. Run "npm run migrate" to update existing files.',
+    );
+  }
+
+  await backupData();
 
   fastify.addHook('onResponse', async (request, reply) => {
     if (fastify.config.NODE_ENV === 'production') {
@@ -83,12 +104,15 @@ async function buildApp() {
 
   fastify.setErrorHandler(errorHandler);
 
+  fastify.addSchema(taskSchema);
+
   fastify.setNotFoundHandler(async (request, reply) => {
     return reply.notFound('Route not found');
   });
 
   await fastify.register(healthRoutes);
   await fastify.register(taskRoutes);
+  await fastify.register(itemRoutes);
 
   return fastify;
 }

@@ -1,7 +1,7 @@
 import repository from '#repositories/task.repository';
 
-function getTasks(priority) {
-  let tasks = repository.findAll();
+async function getTasks(priority) {
+  let tasks = await repository.findAll();
 
   if (priority) {
     tasks = tasks.filter(
@@ -12,8 +12,12 @@ function getTasks(priority) {
   return tasks;
 }
 
-function createTask(data) {
-  const tasks = repository.findAll();
+async function getTaskById(id) {
+  return repository.findById(id);
+}
+
+async function createTask(data) {
+  const tasks = await repository.findAll();
   const lastId = tasks.length > 0 ? tasks[tasks.length - 1].id : 0;
 
   const newTask = {
@@ -21,22 +25,24 @@ function createTask(data) {
     title: data.title,
     done: data.done ?? false,
     priority: data.priority,
+    dueDate: data.dueDate ?? '',
+    image: data.image ?? null,
   };
 
-  repository.create(newTask);
-  return newTask;
+  return repository.create(newTask);
 }
 
-function updateTask(id, data) {
+async function updateTask(id, data) {
   return repository.update(id, data);
 }
 
-function deleteTask(id) {
+async function deleteTask(id) {
   return repository.remove(id);
 }
 
 export default {
   getTasks,
+  getTaskById,
   createTask,
   updateTask,
   deleteTask,

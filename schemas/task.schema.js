@@ -4,12 +4,14 @@ const taskSchema = {
   $id: 'Task',
   type: 'object',
   additionalProperties: false,
-  required: ['id', 'title', 'done', 'priority'],
+  required: ['id', 'title', 'done', 'priority', 'dueDate', 'image'],
   properties: {
     id: { type: 'integer' },
     title: { type: 'string', minLength: 1 },
     done: { type: 'boolean' },
     priority: { type: 'string', enum: PRIORITIES },
+    dueDate: { type: 'string' },
+    image: { type: ['string', 'null'] },
   },
 };
 
@@ -21,6 +23,8 @@ const taskCreateBodySchema = {
     title: { type: 'string', minLength: 1 },
     done: { type: 'boolean' },
     priority: { type: 'string', enum: PRIORITIES },
+    dueDate: { type: 'string' },
+    image: { type: ['string', 'null'] },
   },
 };
 
@@ -32,6 +36,8 @@ const taskUpdateBodySchema = {
     title: { type: 'string', minLength: 1 },
     done: { type: 'boolean' },
     priority: { type: 'string', enum: PRIORITIES },
+    dueDate: { type: 'string' },
+    image: { type: ['string', 'null'] },
   },
 };
 
@@ -75,6 +81,42 @@ const taskMutationResponseSchema = {
   },
 };
 
+const itemResponseSchema = {
+  $ref: 'Task#',
+};
+
+const itemImportResponseSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['imported', 'rejected', 'errors'],
+  properties: {
+    imported: { type: 'integer' },
+    rejected: { type: 'integer' },
+    errors: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['row', 'reason'],
+        properties: {
+          row: { type: 'integer' },
+          reason: { type: 'string' },
+        },
+      },
+    },
+  },
+};
+
+const itemImageUploadResponseSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['message', 'item'],
+  properties: {
+    message: { type: 'string' },
+    item: { $ref: 'Task#' },
+  },
+};
+
 const taskDeleteResponseSchema = {
   type: 'object',
   additionalProperties: false,
@@ -93,4 +135,7 @@ export {
   taskListResponseSchema,
   taskMutationResponseSchema,
   taskDeleteResponseSchema,
+  itemImportResponseSchema,
+  itemImageUploadResponseSchema,
+  itemResponseSchema,
 };

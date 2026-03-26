@@ -1,5 +1,5 @@
 {
-  "name": "framework-technologies-lab4-fastify",
+  "name": "framework-technologies-lab5-filesystem",
   "version": "1.0.0",
   "type": "module",
   "main": "server.js",
@@ -16,7 +16,11 @@
     "#data/*": "./data/*.js",
     "#constants/*": "./constants/*.js",
     "#plugins/*": "./plugins/*.js",
-    "#hooks/*": "./hooks/*.js"
+    "#hooks/*": "./hooks/*.js",
+    "#models/*": "./models/*.js",
+    "#utils/*": "./utils/*.js",
+    "#migrations/*": "./migrations/*.js",
+    "#scripts/*": "./scripts/*.js"
   },
   "scripts": {
     "start": "node server.js",
@@ -26,7 +30,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "npm run lint && npm run format:check",
-    "predev": "npm run check"
+    "predev": "npm run check",
+    "seed": "node scripts/seed.js",
+    "migrate": "node migrations/migrate.js"
   },
   "repository": {
     "type": "git",
@@ -37,7 +43,9 @@
     "@fastify/env": "^5.0.3",
     "@fastify/helmet": "^13.0.2",
     "@fastify/sensible": "^6.0.3",
-    "fastify": "^5.8.2"
+    "fastify": "^5.8.2",
+    "@fastify/multipart": "^9.2.1",
+    "@fastify/static": "^8.2.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

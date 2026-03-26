@@ -1,0 +1,197 @@
+import { pipeline } from 'node:stream/promises';
+import path from 'node:path';
+import { createWriteStream } from 'node:fs';
+import Ajv from 'ajv';
+import service from '#services/task.service';
+import { ERROR_MESSAGES } from '#constants/index';
+import { withImageUrl, buildImageUrl } from '#utils/image';
+import { stringifyCsv, parseCsv } from '#utils/csv';
+import { getUploadDir } from '#utils/paths';
+import { ensureDir } from '#utils/file';
+import { taskCreateBodySchema } from '#schemas/task.schema';
+
+const ajv = new Ajv({ allErrors: true });
+const validateImportedItem = ajv.compile(taskCreateBodySchema);
+
+function normalizeImportedItem(rawItem) {
+  return {
+    title: rawItem.title,
+    done:
+      typeof rawItem.done === 'boolean'
+        ? rawItem.done
+        : String(rawItem.done).toLowerCase() === 'true',
+    priority: rawItem.priority,
+    dueDate: rawItem.dueDate ?? '',
+    image: rawItem.image || null,
+  };
+}
+
+async function getItems(request) {
+  const items = await service.getTasks(request.query.priority);
+
+  return {
+    count: items.length,
+    items: items.map((item) => withImageUrl(request, item)),
+  };
+}
+
+async function getItemById(request, reply) {
+  const item = await service.getTaskById(request.params.id);
+
+  if (!item) {
+    return reply.notFound(ERROR_MESSAGES.TASK_NOT_FOUND);
+  }
+
+  return withImageUrl(request, item);
+}
+
+async function createItem(request, reply) {
+  const item = await service.createTask(request.body);
+
+  return reply.status(201).send({
+    message: 'Created',
+    item: withImageUrl(request, item),
+  });
+}
+
+async function updateItem(request, reply) {
+  const item = await service.updateTask(request.params.id, request.body);
+
+  if (!item) {
+    return reply.notFound(ERROR_MESSAGES.TASK_NOT_FOUND);
+  }
+
+  return {
+    message: 'Updated',
+    item: withImageUrl(request, item),
+  };
+}
+
+async function deleteItem(request, reply) {
+  const deleted = await service.deleteTask(request.params.id);
+
+  if (!deleted) {
+    return reply.notFound(ERROR_MESSAGES.TASK_NOT_FOUND);
+  }
+
+  return {
+    message: 'Item removed',
+  };
+}
+
+async function exportItems(request, reply) {
+  const items = await service.getTasks(request.query.priority);
+  const itemsWithImageUrls = items.map((item) => ({
+    ...item,
+    image: buildImageUrl(request, item.image),
+  }));
+
+  reply
+    .header('Content-Type', 'text/csv; charset=utf-8')
+    .header('Content-Disposition', 'attachment; filename="items.csv"');
+
+  return stringifyCsv(itemsWithImageUrls);
+}
+
+async function importItems(request, reply) {
+  const data = await request.file();
+
+  if (!data) {
+    return reply.badRequest('File is required');
+  }
+
+  const buffer = await data.toBuffer();
+  let parsedItems;
+
+  try {
+    if (
+      data.mimetype === 'application/json' ||
+      data.filename.endsWith('.json')
+    ) {
+      parsedItems = JSON.parse(buffer.toString('utf8'));
+    } else if (data.mimetype === 'text/csv' || data.filename.endsWith('.csv')) {
+      parsedItems = parseCsv(buffer.toString('utf8'));
+    } else {
+      return reply.badRequest('Only CSV and JSON files are supported');
+    }
+  } catch {
+    return reply.badRequest('Invalid import file content');
+  }
+
+  if (!Array.isArray(parsedItems)) {
+    return reply.badRequest('Imported file must contain an array of items');
+  }
+
+  const rejected = [];
+  let imported = 0;
+
+  for (let index = 0; index < parsedItems.length; index += 1) {
+    const normalizedItem = normalizeImportedItem(parsedItems[index]);
+    const valid = validateImportedItem(normalizedItem);
+
+    if (!valid) {
+      rejected.push({
+        row: index + 1,
+        reason: ajv.errorsText(validateImportedItem.errors, {
+          separator: '; ',
+        }),
+      });
+      continue;
+    }
+
+    await service.createTask(normalizedItem);
+    imported += 1;
+  }
+
+  return {
+    imported,
+    rejected: rejected.length,
+    errors: rejected,
+  };
+}
+
+async function uploadItemImage(request, reply) {
+  const item = await service.getTaskById(request.params.id);
+
+  if (!item) {
+    return reply.notFound(ERROR_MESSAGES.TASK_NOT_FOUND);
+  }
+
+  const data = await request.file();
+
+  if (!data) {
+    return reply.badRequest('Image file is required');
+  }
+
+  if (!['image/jpeg', 'image/png'].includes(data.mimetype)) {
+    return reply.badRequest('Only JPEG and PNG images are allowed');
+  }
+
+  const uploadDir = getUploadDir(request.params.id);
+  await ensureDir(uploadDir);
+
+  const extension = data.mimetype === 'image/png' ? '.png' : '.jpg';
+  const filePath = path.join(uploadDir, `image${extension}`);
+
+  await pipeline(data.file, createWriteStream(filePath));
+
+  const updatedItem = await service.updateTask(request.params.id, {
+    image: `/${request.params.id}/image${extension}`,
+  });
+
+  return {
+    message: 'Image uploaded',
+    item: withImageUrl(request, updatedItem),
+  };
+}
+
+export default {
+  getItems,
+  getItemById,
+  createItem,
+  updateItem,
+  deleteItem,
+  exportItems,
+  importItems,
+  uploadItemImage,
+};

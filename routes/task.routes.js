@@ -1,6 +1,5 @@
 import controller from '#controllers/task.controller';
 import {
-  taskSchema,
   taskCreateBodySchema,
   taskUpdateBodySchema,
   taskIdParamsSchema,
@@ -11,8 +10,6 @@ import {
 } from '#schemas/task.schema';
 
 async function taskRoutes(fastify) {
-  fastify.addSchema(taskSchema);
-
   fastify.get(
     '/tasks',
     {
