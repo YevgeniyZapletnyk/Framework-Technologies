@@ -1,5 +1,5 @@
 {
-  "name": "framework-technologies-lab5-filesystem",
+  "name": "framework-technologies-lab6-rest-fetch-swagger",
   "version": "1.0.0",
   "type": "module",
   "main": "server.js",
@@ -32,7 +32,8 @@
     "check": "npm run lint && npm run format:check",
     "predev": "npm run check",
     "seed": "node scripts/seed.js",
-    "migrate": "node migrations/migrate.js"
+    "migrate": "node migrations/migrate.js",
+    "external": "node scripts/external-server.js"
   },
   "repository": {
     "type": "git",

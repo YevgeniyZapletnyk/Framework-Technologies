@@ -9,6 +9,7 @@ import {
   itemImportResponseSchema,
   itemImageUploadResponseSchema,
   itemResponseSchema,
+  itemDetailsResponseSchema,
 } from '#schemas/task.schema';
 
 const itemMutationResponseSchema = {
@@ -68,6 +69,19 @@ async function itemRoutes(fastify) {
       },
     },
     controller.getItems,
+  );
+
+  fastify.get(
+    '/items/:id/details',
+    {
+      schema: {
+        params: taskIdParamsSchema,
+        response: {
+          200: itemDetailsResponseSchema,
+        },
+      },
+    },
+    controller.getItemDetails,
   );
 
   fastify.get(

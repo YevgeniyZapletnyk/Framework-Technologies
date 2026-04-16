@@ -3,6 +3,7 @@ import path from 'node:path';
 import { createWriteStream } from 'node:fs';
 import Ajv from 'ajv';
 import service from '#services/task.service';
+import referenceService from '#services/reference.service';
 import { ERROR_MESSAGES } from '#constants/index';
 import { withImageUrl, buildImageUrl } from '#utils/image';
 import { stringifyCsv, parseCsv } from '#utils/csv';
@@ -35,6 +36,28 @@ async function getItems(request) {
   };
 }
 
+async function getItemsPaginated(request) {
+  const page = Number.parseInt(request.query.page ?? 1, 10);
+  const limit = Number.parseInt(request.query.limit ?? 10, 10);
+  const items = await service.getTasks(request.query.priority);
+  const total = items.length;
+  const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
+  const start = (page - 1) * limit;
+  const data = items
+    .slice(start, start + limit)
+    .map((item) => withImageUrl(request, item));
+
+  return {
+    data,
+    meta: {
+      total,
+      page,
+      limit,
+      totalPages,
+    },
+  };
+}
+
 async function getItemById(request, reply) {
   const item = await service.getTaskById(request.params.id);
 
@@ -43,6 +66,23 @@ async function getItemById(request, reply) {
   }
 
   return withImageUrl(request, item);
+}
+
+async function getItemDetails(request, reply) {
+  const item = await service.getTaskById(request.params.id);
+
+  if (!item) {
+    return reply.notFound(ERROR_MESSAGES.TASK_NOT_FOUND);
+  }
+
+  const priorityDetails = await referenceService.getPriorityDetails(
+    item.priority,
+  );
+
+  return {
+    ...withImageUrl(request, item),
+    ...priorityDetails,
+  };
 }
 
 async function createItem(request, reply) {
@@ -187,7 +227,9 @@ async function uploadItemImage(request, reply) {
 
 export default {
   getItems,
+  getItemsPaginated,
   getItemById,
+  getItemDetails,
   createItem,
   updateItem,
   deleteItem,
