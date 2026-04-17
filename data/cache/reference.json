@@ -1,0 +1,20 @@
+{
+  "cachedAt": "2026-04-17T09:05:58.850Z",
+  "data": [
+    {
+      "id": 1,
+      "name": "high",
+      "maxDays": 1
+    },
+    {
+      "id": 2,
+      "name": "medium",
+      "maxDays": 3
+    },
+    {
+      "id": 3,
+      "name": "low",
+      "maxDays": 7
+    }
+  ]
+}

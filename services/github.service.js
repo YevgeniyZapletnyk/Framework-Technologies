@@ -3,16 +3,37 @@ const CONTRIBUTORS_PER_PAGE = 100;
 const REPOS_PER_PAGE = 100;
 const MAX_CONTRIBUTOR_PAGES = 5;
 
+//
+const GITHUB_TOKEN = '';
+
+function getGithubHeaders() {
+  const headers = {
+    'User-Agent': 'framework-technologies-lab6',
+    Accept: 'application/vnd.github+json',
+  };
+
+  if (GITHUB_TOKEN) {
+    headers.Authorization = `Bearer ${GITHUB_TOKEN}`;
+  }
+
+  return headers;
+}
+
 async function fetchGithubJson(url) {
   const response = await fetch(url, {
-    headers: {
-      'User-Agent': 'framework-technologies-lab6',
-      Accept: 'application/vnd.github+json',
-    },
+    headers: getGithubHeaders(),
   });
 
   if (!response.ok) {
-    throw new Error(`GitHub API error: ${response.status}`);
+    try {
+      const errorBody = await response.json();
+      const message = errorBody?.message
+        ? `GitHub API error: ${response.status} - ${errorBody.message}`
+        : `GitHub API error: ${response.status}`;
+      throw new Error(message);
+    } catch {
+      throw new Error(`GitHub API error: ${response.status}`);
+    }
   }
 
   return response.json();

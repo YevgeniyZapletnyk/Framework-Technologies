@@ -60,8 +60,34 @@ function buildOpenApiSpec() {
   };
 }
 
-function buildDocsHtml() {
+function buildFallbackDocs(spec) {
+  const pathsHtml = Object.entries(spec.paths)
+    .map(([path, methods]) => {
+      const methodsHtml = Object.entries(methods)
+        .map(
+          ([method, config]) =>
+            `<li><strong>${method.toUpperCase()}</strong> ${path} — ${config.summary || ''}</li>`,
+        )
+        .join('');
+
+      return `<ul>${methodsHtml}</ul>`;
+    })
+    .join('');
+
+  return `
+    <div style="padding: 24px; font-family: Arial, sans-serif;">
+      <h1>Framework Technologies Lab 6 API</h1>
+      <p><strong>Fallback documentation view</strong></p>
+      <p>OpenAPI JSON: <a href="/docs/json">/docs/json</a></p>
+      <h2>Endpoints</h2>
+      ${pathsHtml}
+    </div>
+  `;
+}
+
+function buildDocsHtml(spec) {
   const specUrl = '/docs/json';
+  const fallbackHtml = buildFallbackDocs(spec);
 
   return `<!doctype html>
 <html>
@@ -71,22 +97,27 @@ function buildDocsHtml() {
     <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" />
     <style>
       body { margin: 0; font-family: Arial, sans-serif; }
-      .fallback { padding: 16px; background: #f5f5f5; border-bottom: 1px solid #ddd; }
+      .fallback-bar { padding: 16px; background: #f5f5f5; border-bottom: 1px solid #ddd; }
     </style>
   </head>
   <body>
-    <div class="fallback">
-      <strong>API documentation</strong> · OpenAPI JSON: <a href="${specUrl}">${specUrl}</a>
+    <div class="fallback-bar">
+      <strong>API documentation</strong> · OpenAPI JSON:
+      <a href="${specUrl}">${specUrl}</a>
     </div>
     <div id="swagger-ui"></div>
     <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
     <script>
       window.onload = function () {
         if (!window.SwaggerUIBundle) {
-          document.getElementById('swagger-ui').innerHTML = '<div style="padding:16px">Swagger UI CDN failed to load. Open <a href="${specUrl}">${specUrl}</a>.</div>';
+          document.getElementById('swagger-ui').innerHTML = ${JSON.stringify(fallbackHtml)};
           return;
         }
-        window.SwaggerUIBundle({ url: '${specUrl}', dom_id: '#swagger-ui' });
+
+        window.SwaggerUIBundle({
+          url: '${specUrl}',
+          dom_id: '#swagger-ui'
+        });
       };
     </script>
   </body>
@@ -97,8 +128,9 @@ async function registerDocs(fastify) {
   fastify.get('/docs/json', async () => buildOpenApiSpec());
 
   fastify.get('/docs', async (request, reply) => {
+    const spec = buildOpenApiSpec();
     reply.type('text/html; charset=utf-8');
-    return buildDocsHtml();
+    return buildDocsHtml(spec);
   });
 }
 

@@ -22,13 +22,29 @@ async function fetchJsonWithRetry(url) {
     try {
       const response = await fetch(url, {
         signal: controller.signal,
+        headers: {
+          Accept: 'application/json',
+        },
       });
 
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
       }
 
-      return response.json();
+      const text = await response.text();
+      const normalizedText = text.trim();
+
+      if (!normalizedText) {
+        throw new Error('Empty response body');
+      }
+
+      const data = JSON.parse(normalizedText);
+
+      if (!Array.isArray(data)) {
+        throw new Error('Reference response must be an array');
+      }
+
+      return data;
     } catch (error) {
       lastError = error;
 
@@ -67,6 +83,7 @@ async function loadReferenceData() {
   }
 
   const freshData = await fetchJsonWithRetry(REFERENCE_URL);
+
   await writeAtomic(CACHE_FILE, {
     cachedAt: new Date().toISOString(),
     data: freshData,
@@ -86,6 +103,7 @@ function emptyReferenceDetails() {
 async function getPriorityDetails(priority) {
   try {
     const referenceData = await loadReferenceData();
+
     const match = referenceData.find(
       (item) =>
         String(item.name).toLowerCase() === String(priority).toLowerCase(),
