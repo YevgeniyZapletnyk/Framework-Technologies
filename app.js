@@ -6,7 +6,6 @@ import registerHelmet from '#plugins/helmet.plugin';
 import registerCors from '#plugins/cors.plugin';
 import registerMultipart from '#plugins/multipart.plugin';
 import registerStatic from '#plugins/static.plugin';
-import registerRateLimit from '#plugins/rate-limit.plugin';
 import registerDocs from '#plugins/docs.plugin';
 import registerApiV1 from '#plugins/api-v1.plugin';
 import registerApiV2 from '#plugins/api-v2.plugin';
@@ -60,8 +59,8 @@ async function buildApp() {
   await registerCors(fastify);
   await registerSensible(fastify);
   await registerMultipart(fastify);
+  await registerDocs(fastify);
   await registerStatic(fastify);
-  await registerRateLimit(fastify);
 
   const versionInfo = await readJsonFile(VERSION_FILE, null);
   const currentModelHash = getModelHash();
@@ -105,15 +104,15 @@ async function buildApp() {
   });
 
   fastify.setErrorHandler(errorHandler);
+
   fastify.addSchema(taskSchema);
+
+  await fastify.register(registerApiV1, { prefix: '/api/v1' });
+  await fastify.register(registerApiV2, { prefix: '/api/v2' });
 
   fastify.setNotFoundHandler(async (request, reply) => {
     return reply.notFound('Route not found');
   });
-
-  await registerDocs(fastify);
-  await fastify.register(registerApiV1, { prefix: '/api/v1' });
-  await fastify.register(registerApiV2, { prefix: '/api/v2' });
 
   return fastify;
 }

@@ -1,136 +1,67 @@
-function buildOpenApiSpec() {
-  return {
-    openapi: '3.0.3',
-    info: {
-      title: 'Framework Technologies Lab 6 API',
-      version: '6.0.0',
-      description:
-        'REST API for tasks/items with versioning, pagination, rate limiting, details fetch, and GitHub analytics.',
-    },
-    servers: [
-      {
-        url: 'http://localhost:3000',
-      },
-    ],
-    paths: {
-      '/api/v1/health': { get: { summary: 'Public health check' } },
-      '/api/v1/health/details': {
-        get: { summary: 'Detailed health check (admin key required)' },
-      },
-      '/api/v1/tasks': {
-        get: { summary: 'Get tasks' },
-        post: { summary: 'Create task' },
-      },
-      '/api/v1/tasks/{id}': {
-        patch: { summary: 'Update task' },
-        delete: { summary: 'Delete task' },
-      },
-      '/api/v1/items': {
-        get: { summary: 'Get items (v1, no pagination)' },
-        post: { summary: 'Create item' },
-      },
-      '/api/v1/items/export': { get: { summary: 'Export items to CSV' } },
-      '/api/v1/items/import': {
-        post: { summary: 'Import items from CSV or JSON' },
-      },
-      '/api/v1/items/{id}': {
-        get: { summary: 'Get item by id' },
-        patch: { summary: 'Update item' },
-        delete: { summary: 'Delete item' },
-      },
-      '/api/v1/items/{id}/image': { post: { summary: 'Upload item image' } },
-      '/api/v1/items/{id}/details': {
-        get: { summary: 'Get item with external priority details' },
-      },
-      '/api/v1/github/shared-repos': {
-        get: {
-          summary: 'Find shared contributor repos via REST API implementation',
-        },
-      },
-      '/api/v2/items': {
-        get: { summary: 'Get items with pagination metadata' },
-      },
-      '/api/v2/github/shared-repos': {
-        get: {
-          summary:
-            'Find shared contributor repos via alternative implementation',
-        },
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import swagger from '@fastify/swagger';
+import fastifyStatic from '@fastify/static';
+
+const require = createRequire(import.meta.url);
+const swaggerUiRoot = path.dirname(
+  require.resolve('swagger-ui-dist/package.json'),
+);
+
+async function registerDocs(fastify) {
+  await fastify.register(swagger, {
+    openapi: {
+      openapi: '3.0.3',
+      info: {
+        title: 'Lab API',
+        description: 'REST API documentation for Lab project',
+        version: '1.0.0',
       },
     },
-  };
-}
+  });
 
-function buildFallbackDocs(spec) {
-  const pathsHtml = Object.entries(spec.paths)
-    .map(([path, methods]) => {
-      const methodsHtml = Object.entries(methods)
-        .map(
-          ([method, config]) =>
-            `<li><strong>${method.toUpperCase()}</strong> ${path} — ${config.summary || ''}</li>`,
-        )
-        .join('');
+  await fastify.register(fastifyStatic, {
+    root: swaggerUiRoot,
+    prefix: '/docs-static/',
+    decorateReply: false,
+  });
 
-      return `<ul>${methodsHtml}</ul>`;
-    })
-    .join('');
+  fastify.get('/docs/json', async () => {
+    return fastify.swagger();
+  });
 
-  return `
-    <div style="padding: 24px; font-family: Arial, sans-serif;">
-      <h1>Framework Technologies Lab 6 API</h1>
-      <p><strong>Fallback documentation view</strong></p>
-      <p>OpenAPI JSON: <a href="/docs/json">/docs/json</a></p>
-      <h2>Endpoints</h2>
-      ${pathsHtml}
-    </div>
-  `;
-}
-
-function buildDocsHtml(spec) {
-  const specUrl = '/docs/json';
-  const fallbackHtml = buildFallbackDocs(spec);
-
-  return `<!doctype html>
-<html>
+  fastify.get('/docs', async (request, reply) => {
+    reply.type('text/html').send(`
+<!doctype html>
+<html lang="en">
   <head>
-    <meta charset="utf-8" />
-    <title>API Docs</title>
-    <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" />
-    <style>
-      body { margin: 0; font-family: Arial, sans-serif; }
-      .fallback-bar { padding: 16px; background: #f5f5f5; border-bottom: 1px solid #ddd; }
-    </style>
+    <meta charset="UTF-8" />
+    <title>Lab API Docs</title>
+    <link rel="stylesheet" href="/docs-static/swagger-ui.css" />
+    <link rel="stylesheet" href="/docs-static/index.css" />
   </head>
   <body>
-    <div class="fallback-bar">
-      <strong>API documentation</strong> · OpenAPI JSON:
-      <a href="${specUrl}">${specUrl}</a>
-    </div>
     <div id="swagger-ui"></div>
-    <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+
+    <script src="/docs-static/swagger-ui-bundle.js"></script>
+    <script src="/docs-static/swagger-ui-standalone-preset.js"></script>
     <script>
       window.onload = function () {
-        if (!window.SwaggerUIBundle) {
-          document.getElementById('swagger-ui').innerHTML = ${JSON.stringify(fallbackHtml)};
-          return;
-        }
-
-        window.SwaggerUIBundle({
-          url: '${specUrl}',
-          dom_id: '#swagger-ui'
+        window.ui = SwaggerUIBundle({
+          url: '/docs/json',
+          dom_id: '#swagger-ui',
+          deepLinking: true,
+          presets: [
+            SwaggerUIBundle.presets.apis,
+            SwaggerUIStandalonePreset
+          ],
+          layout: 'StandaloneLayout'
         });
       };
     </script>
   </body>
-</html>`;
-}
-
-async function registerDocs(fastify) {
-  fastify.get('/docs/json', async () => buildOpenApiSpec());
-
-  fastify.get('/docs', async (request, reply) => {
-    const spec = buildOpenApiSpec();
-    reply.type('text/html; charset=utf-8');
-    return buildDocsHtml(spec);
+</html>
+    `);
   });
 }
 
