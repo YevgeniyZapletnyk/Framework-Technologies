@@ -12,6 +12,10 @@ function getItemFilePath(id) {
   return path.join(ITEMS_DIR, `${id}.json`);
 }
 
+function getTempItemFilePath(id) {
+  return path.join(ITEMS_DIR, `${id}.tmp.json`);
+}
+
 function getUploadDir(id) {
   return path.join(UPLOADS_DIR, String(id));
 }
@@ -25,5 +29,6 @@ export {
   VERSION_FILE,
   UPLOADS_DIR,
   getItemFilePath,
+  getTempItemFilePath,
   getUploadDir,
 };

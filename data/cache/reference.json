@@ -1,18 +1,18 @@
 {
-  "cachedAt": "2026-04-17T09:05:58.850Z",
+  "cachedAt": "2026-04-19T18:22:27.891Z",
   "data": [
     {
-      "id": 1,
+      "id": "1",
       "name": "high",
       "maxDays": 1
     },
     {
-      "id": 2,
+      "id": "2",
       "name": "medium",
       "maxDays": 3
     },
     {
-      "id": 3,
+      "id": "3",
       "name": "low",
       "maxDays": 7
     }

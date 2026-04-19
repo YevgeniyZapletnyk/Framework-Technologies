@@ -114,9 +114,13 @@ async function getPriorityDetails(priority) {
     }
 
     return {
-      priorityReferenceId: match.id ?? null,
+      priorityReferenceId:
+        match.id !== undefined && match.id !== null ? Number(match.id) : null,
       priorityName: match.name ?? null,
-      maxDays: match.maxDays ?? null,
+      maxDays:
+        match.maxDays !== undefined && match.maxDays !== null
+          ? Number(match.maxDays)
+          : null,
     };
   } catch {
     return emptyReferenceDetails();
