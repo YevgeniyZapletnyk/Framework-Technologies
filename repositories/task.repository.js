@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { Readable } from 'node:stream';
 import {
   listJsonFiles,
   readJsonFile,
@@ -62,10 +63,44 @@ async function remove(id) {
   }
 }
 
+function streamAll(priority) {
+  async function* readItems() {
+    await ensureDir(ITEMS_DIR);
+    const fileNames = await listJsonFiles(ITEMS_DIR);
+
+    for (const fileName of fileNames) {
+      const id = Number.parseInt(fileName.replace('.json', ''), 10);
+      let item;
+
+      try {
+        item = await readJsonFile(getItemFilePath(id), null);
+      } catch {
+        continue;
+      }
+
+      if (
+        item &&
+        (!priority ||
+          item.priority.toLowerCase() === String(priority).toLowerCase())
+      ) {
+        yield item;
+      }
+    }
+  }
+
+  return Readable.from(readItems(), { objectMode: true });
+}
+
+function streamByPriority(priority) {
+  return streamAll(priority);
+}
+
 export default {
   findAll,
   findById,
   create,
   update,
   remove,
+  streamAll,
+  streamByPriority,
 };

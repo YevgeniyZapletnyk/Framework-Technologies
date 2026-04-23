@@ -58,6 +58,15 @@ const taskQuerySchema = {
   },
 };
 
+const paginatedTaskQuerySchema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    page: { type: 'integer', minimum: 1, default: 1 },
+    limit: { type: 'integer', minimum: 1, default: 10 },
+  },
+};
+
 const taskListResponseSchema = {
   type: 'object',
   additionalProperties: false,
@@ -67,6 +76,29 @@ const taskListResponseSchema = {
     items: {
       type: 'array',
       items: { $ref: 'Task#' },
+    },
+  },
+};
+
+const paginatedTaskListResponseSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['data', 'meta'],
+  properties: {
+    data: {
+      type: 'array',
+      items: { $ref: 'Task#' },
+    },
+    meta: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['total', 'page', 'limit', 'totalPages'],
+      properties: {
+        total: { type: 'integer' },
+        page: { type: 'integer' },
+        limit: { type: 'integer' },
+        totalPages: { type: 'integer' },
+      },
     },
   },
 };
@@ -117,6 +149,28 @@ const itemImageUploadResponseSchema = {
   },
 };
 
+const itemDetailsResponseSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'id',
+    'title',
+    'done',
+    'priority',
+    'dueDate',
+    'image',
+    'priorityReferenceId',
+    'priorityName',
+    'maxDays',
+  ],
+  properties: {
+    ...taskSchema.properties,
+    priorityReferenceId: { type: ['integer', 'null'] },
+    priorityName: { type: ['string', 'null'] },
+    maxDays: { type: ['integer', 'null'] },
+  },
+};
+
 const taskDeleteResponseSchema = {
   type: 'object',
   additionalProperties: false,
@@ -132,10 +186,13 @@ export {
   taskUpdateBodySchema,
   taskIdParamsSchema,
   taskQuerySchema,
+  paginatedTaskQuerySchema,
   taskListResponseSchema,
+  paginatedTaskListResponseSchema,
   taskMutationResponseSchema,
   taskDeleteResponseSchema,
   itemImportResponseSchema,
   itemImageUploadResponseSchema,
   itemResponseSchema,
+  itemDetailsResponseSchema,
 };

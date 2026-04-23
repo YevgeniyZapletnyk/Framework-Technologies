@@ -9,7 +9,17 @@ import {
   itemImportResponseSchema,
   itemImageUploadResponseSchema,
   itemResponseSchema,
+  itemDetailsResponseSchema,
 } from '#schemas/task.schema';
+
+const itemExportQuerySchema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    ...taskQuerySchema.properties,
+    transform: { anyOf: [{ type: 'boolean' }, { type: 'string' }] },
+  },
+};
 
 const itemMutationResponseSchema = {
   type: 'object',
@@ -26,10 +36,20 @@ async function itemRoutes(fastify) {
     '/items/export',
     {
       schema: {
-        querystring: taskQuerySchema,
+        querystring: itemExportQuerySchema,
       },
     },
     controller.exportItems,
+  );
+
+  fastify.get(
+    '/items/stream',
+    {
+      schema: {
+        querystring: taskQuerySchema,
+      },
+    },
+    controller.streamItems,
   );
 
   fastify.post(
@@ -68,6 +88,19 @@ async function itemRoutes(fastify) {
       },
     },
     controller.getItems,
+  );
+
+  fastify.get(
+    '/items/:id/details',
+    {
+      schema: {
+        params: taskIdParamsSchema,
+        response: {
+          200: itemDetailsResponseSchema,
+        },
+      },
+    },
+    controller.getItemDetails,
   );
 
   fastify.get(

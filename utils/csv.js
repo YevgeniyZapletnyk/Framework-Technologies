@@ -1,3 +1,5 @@
+import { Transform } from 'node:stream';
+
 function escapeCsvValue(value) {
   const stringValue =
     value === null || value === undefined ? '' : String(value);
@@ -22,6 +24,40 @@ function stringifyCsv(items) {
   }
 
   return `${rows.join('\n')}\n`;
+}
+
+class CsvStringifyTransform extends Transform {
+  constructor(headers) {
+    super({ objectMode: true });
+    this.headers = headers;
+    this.headerSent = false;
+  }
+
+  _transform(item, _encoding, callback) {
+    try {
+      if (!this.headerSent) {
+        this.push(`${this.headers.join(',')}\n`);
+        this.headerSent = true;
+      }
+
+      const row = this.headers
+        .map((header) => escapeCsvValue(item[header]))
+        .join(',');
+
+      this.push(`${row}\n`);
+      callback();
+    } catch (error) {
+      callback(error);
+    }
+  }
+
+  _flush(callback) {
+    if (!this.headerSent) {
+      this.push(`${this.headers.join(',')}\n`);
+    }
+
+    callback();
+  }
 }
 
 function parseCsvLine(line) {
@@ -78,4 +114,4 @@ function parseCsv(content) {
   });
 }
 
-export { stringifyCsv, parseCsv };
+export { stringifyCsv, parseCsv, CsvStringifyTransform };

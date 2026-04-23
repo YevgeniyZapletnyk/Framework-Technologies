@@ -6,9 +6,15 @@ import registerHelmet from '#plugins/helmet.plugin';
 import registerCors from '#plugins/cors.plugin';
 import registerMultipart from '#plugins/multipart.plugin';
 import registerStatic from '#plugins/static.plugin';
+import registerWebsocket from '#plugins/websocket.plugin';
+import registerDocs from '#plugins/docs.plugin';
+import registerApiV1 from '#plugins/api-v1.plugin';
+import registerApiV2 from '#plugins/api-v2.plugin';
 import taskRoutes from '#routes/task.routes';
 import healthRoutes from '#routes/health.routes';
 import itemRoutes from '#routes/item.routes';
+import backupRoutes from '#routes/backup.routes';
+import itemWebsocketRoutes from '#routes/item-ws.routes';
 import { taskSchema } from '#schemas/task.schema';
 import errorHandler from '#hooks/error-handler';
 import backupData from '#utils/backup';
@@ -60,6 +66,8 @@ async function buildApp() {
   await registerSensible(fastify);
   await registerMultipart(fastify);
   await registerStatic(fastify);
+  await registerWebsocket(fastify);
+  await registerDocs(fastify);
 
   const versionInfo = await readJsonFile(VERSION_FILE, null);
   const currentModelHash = getModelHash();
@@ -70,7 +78,11 @@ async function buildApp() {
     );
   }
 
-  await backupData();
+  try {
+    await backupData(fastify.log);
+  } catch (error) {
+    fastify.log.warn({ err: error }, 'Startup backup failed');
+  }
 
   fastify.addHook('onResponse', async (request, reply) => {
     if (fastify.config.NODE_ENV === 'production') {
@@ -113,6 +125,10 @@ async function buildApp() {
   await fastify.register(healthRoutes);
   await fastify.register(taskRoutes);
   await fastify.register(itemRoutes);
+  await fastify.register(backupRoutes);
+  await fastify.register(itemWebsocketRoutes);
+  await fastify.register(registerApiV1, { prefix: '/api/v1' });
+  await fastify.register(registerApiV2, { prefix: '/api/v2' });
 
   return fastify;
 }

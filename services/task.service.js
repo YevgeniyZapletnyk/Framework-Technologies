@@ -40,10 +40,15 @@ async function deleteTask(id) {
   return repository.remove(id);
 }
 
+function streamTasks(priority) {
+  return repository.streamByPriority(priority);
+}
+
 export default {
   getTasks,
   getTaskById,
   createTask,
   updateTask,
   deleteTask,
+  streamTasks,
 };
