@@ -1,106 +1,93 @@
-import fs from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import {
-  listJsonFiles,
-  readJsonFile,
-  writeAtomic,
-  ensureDir,
-} from '#utils/file';
-import { ITEMS_DIR, getItemFilePath } from '#utils/paths';
-import { applyModelDefaults } from '#utils/model';
+  getTaskModel,
+  mapTaskDocumentToEntity,
+  mapTaskEntityToDocument,
+} from '../db/models/task.model.js';
 
-async function findAll() {
-  await ensureDir(ITEMS_DIR);
-  const fileNames = await listJsonFiles(ITEMS_DIR);
-
-  const items = await Promise.all(
-    fileNames.map(async (fileName) => {
-      const id = Number.parseInt(fileName.replace('.json', ''), 10);
-      return readJsonFile(getItemFilePath(id));
-    }),
-  );
-
-  return items.filter(Boolean).sort((a, b) => a.id - b.id);
-}
-
-async function findById(id) {
-  return readJsonFile(getItemFilePath(id), null);
-}
-
-async function create(data) {
-  const item = applyModelDefaults(data);
-  await writeAtomic(getItemFilePath(item.id), item);
-  return item;
-}
-
-async function update(id, updates) {
-  const current = await findById(id);
-
-  if (!current) {
-    return null;
+function buildPriorityFilter(priority) {
+  if (!priority) {
+    return {};
   }
 
-  const updatedItem = applyModelDefaults({
-    ...current,
-    ...updates,
-    id: current.id,
-  });
-
-  await writeAtomic(getItemFilePath(id), updatedItem);
-  return updatedItem;
+  return {
+    priority: {
+      $regex: `^${String(priority).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`,
+      $options: 'i',
+    },
+  };
 }
 
-async function remove(id) {
-  try {
-    await fs.unlink(getItemFilePath(id));
-    return true;
-  } catch (error) {
-    if (error.code === 'ENOENT') {
-      return false;
-    }
+function createTaskRepository(db) {
+  const TaskModel = getTaskModel(db);
 
-    throw error;
+  async function findAll() {
+    const items = await TaskModel.find().sort({ _id: 1 }).lean();
+    return items.map(mapTaskDocumentToEntity);
   }
-}
 
-function streamAll(priority) {
-  async function* readItems() {
-    await ensureDir(ITEMS_DIR);
-    const fileNames = await listJsonFiles(ITEMS_DIR);
+  async function findById(id) {
+    const item = await TaskModel.findById(id).lean();
+    return mapTaskDocumentToEntity(item);
+  }
 
-    for (const fileName of fileNames) {
-      const id = Number.parseInt(fileName.replace('.json', ''), 10);
-      let item;
+  async function findMaxId() {
+    const item = await TaskModel.findOne()
+      .sort({ _id: -1 })
+      .select('_id')
+      .lean();
+    return item?._id ?? 0;
+  }
 
-      try {
-        item = await readJsonFile(getItemFilePath(id), null);
-      } catch {
-        continue;
-      }
+  async function create(data) {
+    const createdItem = await TaskModel.create(mapTaskEntityToDocument(data));
+    return mapTaskDocumentToEntity(createdItem.toObject());
+  }
 
-      if (
-        item &&
-        (!priority ||
-          item.priority.toLowerCase() === String(priority).toLowerCase())
-      ) {
-        yield item;
+  async function update(id, updates) {
+    const updatedItem = await TaskModel.findByIdAndUpdate(
+      id,
+      { $set: updates },
+      { new: true, lean: true, runValidators: true },
+    );
+
+    return mapTaskDocumentToEntity(updatedItem);
+  }
+
+  async function remove(id) {
+    const result = await TaskModel.deleteOne({ _id: id });
+    return result.deletedCount > 0;
+  }
+
+  function streamAll(priority) {
+    async function* readItems() {
+      const cursor = TaskModel.find(buildPriorityFilter(priority))
+        .sort({ _id: 1 })
+        .lean()
+        .cursor();
+
+      for await (const item of cursor) {
+        yield mapTaskDocumentToEntity(item);
       }
     }
+
+    return Readable.from(readItems(), { objectMode: true });
   }
 
-  return Readable.from(readItems(), { objectMode: true });
+  function streamByPriority(priority) {
+    return streamAll(priority);
+  }
+
+  return {
+    findAll,
+    findById,
+    findMaxId,
+    create,
+    update,
+    remove,
+    streamAll,
+    streamByPriority,
+  };
 }
 
-function streamByPriority(priority) {
-  return streamAll(priority);
-}
-
-export default {
-  findAll,
-  findById,
-  create,
-  update,
-  remove,
-  streamAll,
-  streamByPriority,
-};
+export default createTaskRepository;

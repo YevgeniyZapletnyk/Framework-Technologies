@@ -1,5 +1,4 @@
 import Fastify from 'fastify';
-import { readFileSync } from 'node:fs';
 import registerEnv from '#plugins/env.plugin';
 import registerSensible from '#plugins/sensible.plugin';
 import registerHelmet from '#plugins/helmet.plugin';
@@ -18,27 +17,10 @@ import itemWebsocketRoutes from '#routes/item-ws.routes';
 import { taskSchema } from '#schemas/task.schema';
 import errorHandler from '#hooks/error-handler';
 import backupData from '#utils/backup';
-import { getModelHash } from '#utils/model';
-import { readJsonFile } from '#utils/file';
-import { VERSION_FILE } from '#utils/paths';
-
-function readNodeEnvFromDotenv() {
-  try {
-    const envFile = new URL('./.env', import.meta.url);
-    const envContent = readFileSync(envFile, 'utf8');
-    const nodeEnvLine = envContent
-      .split(/\r?\n/)
-      .find((line) => line.startsWith('NODE_ENV='));
-
-    if (!nodeEnvLine) {
-      return 'development';
-    }
-
-    return nodeEnvLine.split('=')[1]?.trim() || 'development';
-  } catch {
-    return 'development';
-  }
-}
+import { loadEnvConfig } from '#config/env';
+import registerMongo from './db/mongo.js';
+import createTaskRepository from '#repositories/task.repository';
+import { configureTaskService } from '#services/task.service';
 
 function buildLoggerOptions(nodeEnv) {
   if (nodeEnv === 'production') {
@@ -53,7 +35,7 @@ function buildLoggerOptions(nodeEnv) {
 }
 
 async function buildApp() {
-  const nodeEnv = readNodeEnvFromDotenv();
+  const nodeEnv = loadEnvConfig().NODE_ENV;
 
   const fastify = Fastify({
     logger: buildLoggerOptions(nodeEnv),
@@ -61,6 +43,7 @@ async function buildApp() {
   });
 
   await registerEnv(fastify);
+  await fastify.register(registerMongo);
   await registerHelmet(fastify);
   await registerCors(fastify);
   await registerSensible(fastify);
@@ -69,17 +52,11 @@ async function buildApp() {
   await registerWebsocket(fastify);
   await registerDocs(fastify);
 
-  const versionInfo = await readJsonFile(VERSION_FILE, null);
-  const currentModelHash = getModelHash();
-
-  if (versionInfo && versionInfo.hash !== currentModelHash) {
-    fastify.log.warn(
-      'Data schema changed. Run "npm run migrate" to update existing files.',
-    );
-  }
+  const taskRepository = createTaskRepository(fastify.db);
+  configureTaskService(taskRepository);
 
   try {
-    await backupData(fastify.log);
+    await backupData(taskRepository, fastify.log);
   } catch (error) {
     fastify.log.warn({ err: error }, 'Startup backup failed');
   }

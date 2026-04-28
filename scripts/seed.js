@@ -1,7 +1,9 @@
-import fs from 'node:fs/promises';
-import { ensureDir, writeAtomic } from '#utils/file';
-import { ITEMS_DIR, VERSION_FILE, getItemFilePath } from '#utils/paths';
-import { applyModelDefaults, getModelHash } from '#utils/model';
+import { loadEnvConfig } from '#config/env';
+import { connectToMongo } from '../db/mongo.js';
+import {
+  getTaskModel,
+  mapTaskEntityToDocument,
+} from '../db/models/task.model.js';
 
 const initialTasks = [
   {
@@ -22,17 +24,31 @@ const initialTasks = [
   },
 ];
 
-async function seed() {
-  await fs.rm(ITEMS_DIR, { recursive: true, force: true });
-  await ensureDir(ITEMS_DIR);
+async function seed({ force = false } = {}) {
+  const config = loadEnvConfig();
+  const db = await connectToMongo({
+    url: config.MONGO_URL,
+    dbName: config.MONGO_DB_NAME,
+  });
 
-  for (const task of initialTasks) {
-    const item = applyModelDefaults(task);
-    await writeAtomic(getItemFilePath(item.id), item);
+  try {
+    const TaskModel = getTaskModel(db);
+    const itemsCount = await TaskModel.countDocuments();
+
+    if (itemsCount > 0 && !force) {
+      console.log('Seed skipped because the database is not empty');
+      return;
+    }
+
+    if (force) {
+      await TaskModel.deleteMany({});
+    }
+
+    await TaskModel.insertMany(initialTasks.map(mapTaskEntityToDocument));
+    console.log(`Seeded ${initialTasks.length} items`);
+  } finally {
+    await db.close();
   }
-
-  await writeAtomic(VERSION_FILE, { hash: getModelHash() });
-  console.log(`Seeded ${initialTasks.length} items`);
 }
 
-await seed();
+await seed({ force: process.argv.includes('--force') });

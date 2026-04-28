@@ -8,6 +8,7 @@
   },
   "imports": {
     "#app": "./app.js",
+    "#config/*": "./config/*.js",
     "#controllers/*": "./controllers/*.js",
     "#routes/*": "./routes/*.js",
     "#services/*": "./services/*.js",
@@ -33,7 +34,7 @@
     "check": "npm run lint && npm run format:check",
     "predev": "npm run check",
     "seed": "node scripts/seed.js",
-    "migrate": "node migrations/migrate.js",
+    "seed:force": "node scripts/seed.js --force",
     "external": "node scripts/external-server.js"
   },
   "repository": {
@@ -48,7 +49,9 @@
     "@fastify/sensible": "^6.0.3",
     "@fastify/static": "^8.2.0",
     "@fastify/websocket": "^11.2.0",
-    "fastify": "^5.8.2"
+    "fastify": "^5.8.2",
+    "fastify-plugin": "^5.1.0",
+    "mongoose": "^8.19.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
