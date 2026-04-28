@@ -2,6 +2,7 @@ import Fastify from 'fastify';
 import { readFileSync } from 'node:fs';
 import registerEnv from '#plugins/env.plugin';
 import registerMysql from './db/mysql.js';
+import registerDrizzle from './db/drizzle.js';
 import registerSensible from '#plugins/sensible.plugin';
 import registerHelmet from '#plugins/helmet.plugin';
 import registerCors from '#plugins/cors.plugin';
@@ -19,7 +20,6 @@ import itemWebsocketRoutes from '#routes/item-ws.routes';
 import { taskSchema } from '#schemas/task.schema';
 import errorHandler from '#hooks/error-handler';
 import backupData from '#utils/backup';
-import migrateData from '#migrations/migrate';
 import { createTaskRepository } from '#repositories/task.repository';
 import { setTaskRepository } from '#services/task.service';
 
@@ -63,7 +63,7 @@ async function buildApp() {
 
   await registerEnv(fastify);
   await fastify.register(registerMysql);
-  await migrateData({ db: fastify.db, log: fastify.log });
+  await fastify.register(registerDrizzle);
   await registerHelmet(fastify);
   await registerCors(fastify);
   await registerSensible(fastify);

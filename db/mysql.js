@@ -25,10 +25,10 @@ async function registerMysql(fastify) {
     process.exit(1);
   }
 
-  fastify.decorate('db', pool);
+  fastify.decorate('mysql', pool);
 
   fastify.addHook('onClose', async (instance) => {
-    await instance.db.end();
+    await instance.mysql.end();
   });
 }
 

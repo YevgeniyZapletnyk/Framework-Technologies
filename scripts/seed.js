@@ -1,5 +1,8 @@
 import mysql from 'mysql2/promise';
-import migrateData from '#migrations/migrate';
+import { sql } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/mysql2';
+import { migrate } from 'drizzle-orm/mysql2/migrator';
+import { items } from '#db/schema';
 import { loadEnvConfig } from '#utils/env';
 import { applyModelDefaults } from '#utils/model';
 
@@ -33,35 +36,31 @@ async function seed({ force = false } = {}) {
     queueLimit: 0,
     multipleStatements: true,
   });
+  const db = drizzle(pool, {
+    mode: 'default',
+  });
 
   try {
-    await migrateData({
-      db: pool,
-      log: console,
-      persistHashOnChange: true,
-    });
+    await migrate(db, { migrationsFolder: 'drizzle' });
 
-    const [[{ total }]] = await pool.query(
-      'SELECT COUNT(*) AS total FROM items',
-    );
+    const [{ total }] = await db
+      .select({
+        total: sql`count(*)`,
+      })
+      .from(items);
 
-    if (total > 0 && !force) {
+    if (Number(total) > 0 && !force) {
       console.log('Seed skipped because the database already contains data');
       return;
     }
 
     if (force) {
-      await pool.query('DELETE FROM items');
+      await db.delete(items);
       await pool.query('ALTER TABLE items AUTO_INCREMENT = 1');
     }
 
-    for (const task of initialTasks) {
-      const item = applyModelDefaults(task);
-      await pool.query(
-        'INSERT INTO items (title, done, priority, dueDate, image) VALUES (?, ?, ?, ?, ?)',
-        [item.title, item.done, item.priority, item.dueDate, item.image],
-      );
-    }
+    const rows = initialTasks.map((task) => applyModelDefaults(task));
+    await db.insert(items).values(rows);
 
     console.log(`Seeded ${initialTasks.length} items`);
   } finally {

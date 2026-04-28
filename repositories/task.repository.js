@@ -1,4 +1,6 @@
 import { Readable } from 'node:stream';
+import { asc, eq, sql } from 'drizzle-orm';
+import { items } from '#db/schema';
 import { applyModelDefaults } from '#utils/model';
 
 function mapRowToItem(row) {
@@ -18,30 +20,31 @@ function mapRowToItem(row) {
 
 function createTaskRepository(db) {
   async function findAll() {
-    const [rows] = await db.query(
-      'SELECT id, title, done, priority, dueDate, image FROM items ORDER BY id ASC',
-    );
+    const rows = await db.select().from(items).orderBy(asc(items.id));
 
     return rows.map(mapRowToItem);
   }
 
   async function findById(id) {
-    const [rows] = await db.query(
-      'SELECT id, title, done, priority, dueDate, image FROM items WHERE id = ? LIMIT 1',
-      [id],
-    );
+    const rows = await db.select().from(items).where(eq(items.id, id)).limit(1);
 
     return mapRowToItem(rows[0] ?? null);
   }
 
   async function create(data) {
     const item = applyModelDefaults(data);
-    const [result] = await db.query(
-      'INSERT INTO items (title, done, priority, dueDate, image) VALUES (?, ?, ?, ?, ?)',
-      [item.title, item.done, item.priority, item.dueDate, item.image],
-    );
+    const [createdItem] = await db
+      .insert(items)
+      .values({
+        title: item.title,
+        done: item.done,
+        priority: item.priority,
+        dueDate: item.dueDate,
+        image: item.image,
+      })
+      .$returningId();
 
-    return findById(result.insertId);
+    return findById(createdItem.id);
   }
 
   async function update(id, updates) {
@@ -57,33 +60,38 @@ function createTaskRepository(db) {
       id: current.id,
     });
 
-    await db.query(
-      'UPDATE items SET title = ?, done = ?, priority = ?, dueDate = ?, image = ? WHERE id = ?',
-      [
-        updatedItem.title,
-        updatedItem.done,
-        updatedItem.priority,
-        updatedItem.dueDate,
-        updatedItem.image,
-        id,
-      ],
-    );
+    await db
+      .update(items)
+      .set({
+        title: updatedItem.title,
+        done: updatedItem.done,
+        priority: updatedItem.priority,
+        dueDate: updatedItem.dueDate,
+        image: updatedItem.image,
+      })
+      .where(eq(items.id, id));
 
     return updatedItem;
   }
 
   async function remove(id) {
-    const [result] = await db.query('DELETE FROM items WHERE id = ?', [id]);
-    return result.affectedRows > 0;
+    const result = await db.delete(items).where(eq(items.id, id));
+    const affectedRows = Array.isArray(result)
+      ? (result[0]?.affectedRows ?? 0)
+      : (result.affectedRows ?? 0);
+
+    return affectedRows > 0;
   }
 
   function streamAll(priority) {
     async function* readItems() {
-      const query = priority
-        ? 'SELECT id, title, done, priority, dueDate, image FROM items WHERE LOWER(priority) = LOWER(?) ORDER BY id ASC'
-        : 'SELECT id, title, done, priority, dueDate, image FROM items ORDER BY id ASC';
-      const params = priority ? [String(priority)] : [];
-      const [rows] = await db.query(query, params);
+      const rows = priority
+        ? await db
+            .select()
+            .from(items)
+            .where(sql`LOWER(${items.priority}) = LOWER(${String(priority)})`)
+            .orderBy(asc(items.id))
+        : await db.select().from(items).orderBy(asc(items.id));
 
       for (const row of rows) {
         yield mapRowToItem(row);
