@@ -1,7 +1,19 @@
-import repository from '#repositories/task.repository';
+let repository;
+
+function getRepository() {
+  if (!repository) {
+    throw new Error('Task repository has not been initialized');
+  }
+
+  return repository;
+}
+
+function setTaskRepository(nextRepository) {
+  repository = nextRepository;
+}
 
 async function getTasks(priority) {
-  let tasks = await repository.findAll();
+  let tasks = await getRepository().findAll();
 
   if (priority) {
     tasks = tasks.filter(
@@ -13,15 +25,11 @@ async function getTasks(priority) {
 }
 
 async function getTaskById(id) {
-  return repository.findById(id);
+  return getRepository().findById(id);
 }
 
 async function createTask(data) {
-  const tasks = await repository.findAll();
-  const lastId = tasks.length > 0 ? tasks[tasks.length - 1].id : 0;
-
   const newTask = {
-    id: lastId + 1,
     title: data.title,
     done: data.done ?? false,
     priority: data.priority,
@@ -29,19 +37,19 @@ async function createTask(data) {
     image: data.image ?? null,
   };
 
-  return repository.create(newTask);
+  return getRepository().create(newTask);
 }
 
 async function updateTask(id, data) {
-  return repository.update(id, data);
+  return getRepository().update(id, data);
 }
 
 async function deleteTask(id) {
-  return repository.remove(id);
+  return getRepository().remove(id);
 }
 
 function streamTasks(priority) {
-  return repository.streamByPriority(priority);
+  return getRepository().streamByPriority(priority);
 }
 
 export default {
@@ -52,3 +60,5 @@ export default {
   deleteTask,
   streamTasks,
 };
+
+export { setTaskRepository };

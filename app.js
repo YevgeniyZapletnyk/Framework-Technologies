@@ -1,6 +1,7 @@
 import Fastify from 'fastify';
 import { readFileSync } from 'node:fs';
 import registerEnv from '#plugins/env.plugin';
+import registerMysql from './db/mysql.js';
 import registerSensible from '#plugins/sensible.plugin';
 import registerHelmet from '#plugins/helmet.plugin';
 import registerCors from '#plugins/cors.plugin';
@@ -18,9 +19,9 @@ import itemWebsocketRoutes from '#routes/item-ws.routes';
 import { taskSchema } from '#schemas/task.schema';
 import errorHandler from '#hooks/error-handler';
 import backupData from '#utils/backup';
-import { getModelHash } from '#utils/model';
-import { readJsonFile } from '#utils/file';
-import { VERSION_FILE } from '#utils/paths';
+import migrateData from '#migrations/migrate';
+import { createTaskRepository } from '#repositories/task.repository';
+import { setTaskRepository } from '#services/task.service';
 
 function readNodeEnvFromDotenv() {
   try {
@@ -61,6 +62,8 @@ async function buildApp() {
   });
 
   await registerEnv(fastify);
+  await fastify.register(registerMysql);
+  await migrateData({ db: fastify.db, log: fastify.log });
   await registerHelmet(fastify);
   await registerCors(fastify);
   await registerSensible(fastify);
@@ -69,17 +72,12 @@ async function buildApp() {
   await registerWebsocket(fastify);
   await registerDocs(fastify);
 
-  const versionInfo = await readJsonFile(VERSION_FILE, null);
-  const currentModelHash = getModelHash();
-
-  if (versionInfo && versionInfo.hash !== currentModelHash) {
-    fastify.log.warn(
-      'Data schema changed. Run "npm run migrate" to update existing files.',
-    );
-  }
+  const taskRepository = createTaskRepository(fastify.db);
+  fastify.decorate('taskRepository', taskRepository);
+  setTaskRepository(taskRepository);
 
   try {
-    await backupData(fastify.log);
+    await backupData({ repository: taskRepository, log: fastify.log });
   } catch (error) {
     fastify.log.warn({ err: error }, 'Startup backup failed');
   }

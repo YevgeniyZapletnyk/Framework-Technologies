@@ -1,27 +1,17 @@
 import fs from 'node:fs/promises';
-import { createReadStream, createWriteStream } from 'node:fs';
+import { createWriteStream } from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { createGzip } from 'node:zlib';
-import { ensureDir, listJsonFiles } from '#utils/file';
-import { ITEMS_DIR, BACKUPS_DIR, getBackupFilePath } from '#utils/paths';
+import { ensureDir } from '#utils/file';
+import { BACKUPS_DIR, getBackupFilePath } from '#utils/paths';
 
 const MAX_BACKUPS = 5;
 
-async function* readItemFiles(fileNames, skipped) {
-  for (const fileName of fileNames) {
-    const filePath = path.join(ITEMS_DIR, fileName);
-
-    try {
-      for await (const chunk of createReadStream(filePath)) {
-        yield chunk;
-      }
-
-      yield '\n';
-    } catch (error) {
-      skipped.push({ fileName, message: error.message });
-    }
+async function* readItems(items) {
+  for (const item of items) {
+    yield `${JSON.stringify(item)}\n`;
   }
 }
 
@@ -48,28 +38,28 @@ async function cleanupOldBackups() {
   );
 }
 
-async function backupData(log = console) {
-  await ensureDir(ITEMS_DIR);
+async function backupData({ repository, log = console } = {}) {
+  if (!repository) {
+    throw new Error('Repository is required for backup creation');
+  }
+
   await ensureDir(BACKUPS_DIR);
 
-  const files = await listJsonFiles(ITEMS_DIR);
+  const items = await repository.findAll();
   const timestamp = new Date().toISOString().replace(/[.:]/g, '-');
   const backupFilePath = getBackupFilePath(timestamp);
-  const skipped = [];
 
   await pipeline(
-    Readable.from(readItemFiles(files, skipped)),
+    Readable.from(readItems(items)),
     createGzip(),
     createWriteStream(backupFilePath),
   );
 
-  if (skipped.length > 0) {
-    log.warn?.({ skipped }, 'Some item files were skipped during backup');
-  }
-
   await cleanupOldBackups();
 
-  return { created: backupFilePath, files: files.length - skipped.length };
+  log.info?.({ items: items.length, file: backupFilePath }, 'Backup created');
+
+  return { created: backupFilePath, files: items.length };
 }
 
 export default backupData;
