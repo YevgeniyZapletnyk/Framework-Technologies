@@ -3,6 +3,7 @@ import {
   int,
   mysqlEnum,
   mysqlTable,
+  uniqueIndex,
   varchar,
 } from 'drizzle-orm/mysql-core';
 
@@ -17,4 +18,16 @@ const items = mysqlTable('items', {
   image: varchar('image', { length: 255 }),
 });
 
-export { items };
+const users = mysqlTable(
+  'users',
+  {
+    id: int('id').autoincrement().primaryKey().notNull(),
+    email: varchar('email', { length: 255 }).notNull(),
+    password: varchar('password', { length: 255 }).notNull(),
+  },
+  (table) => ({
+    emailUniqueIdx: uniqueIndex('users_email_unique').on(table.email),
+  }),
+);
+
+export { items, users };

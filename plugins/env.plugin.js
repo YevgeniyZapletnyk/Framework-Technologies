@@ -1,7 +1,15 @@
-import { loadEnvConfig } from '#utils/env';
+import fp from 'fastify-plugin';
+import fastifyEnv from '@fastify/env';
+import envSchema from '#schemas/env.schema';
 
 async function registerEnv(fastify) {
-  fastify.decorate('config', loadEnvConfig());
+  await fastify.register(fastifyEnv, {
+    confKey: 'config',
+    schema: envSchema,
+    dotenv: true,
+  });
 }
 
-export default registerEnv;
+export default fp(registerEnv, {
+  name: 'env-config',
+});

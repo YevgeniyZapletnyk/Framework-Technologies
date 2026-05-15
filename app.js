@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import registerEnv from '#plugins/env.plugin';
 import registerMysql from './db/mysql.js';
 import registerDrizzle from './db/drizzle.js';
+import registerRedis from '#plugins/redis.plugin';
 import registerSensible from '#plugins/sensible.plugin';
 import registerHelmet from '#plugins/helmet.plugin';
 import registerCors from '#plugins/cors.plugin';
@@ -21,7 +22,12 @@ import { taskSchema } from '#schemas/task.schema';
 import errorHandler from '#hooks/error-handler';
 import backupData from '#utils/backup';
 import { createTaskRepository } from '#repositories/task.repository';
-import { setTaskRepository } from '#services/task.service';
+import { createRedisCacheService } from '#services/redis-cache.service';
+import { createTaskService, setTaskService } from '#services/task.service';
+import {
+  createReferenceService,
+  setReferenceService,
+} from '#services/reference.service';
 
 function readNodeEnvFromDotenv() {
   try {
@@ -61,9 +67,10 @@ async function buildApp() {
     disableRequestLogging: true,
   });
 
-  await registerEnv(fastify);
+  await fastify.register(registerEnv);
   await fastify.register(registerMysql);
   await fastify.register(registerDrizzle);
+  await fastify.register(registerRedis);
   await registerHelmet(fastify);
   await registerCors(fastify);
   await registerSensible(fastify);
@@ -73,8 +80,19 @@ async function buildApp() {
   await registerDocs(fastify);
 
   const taskRepository = createTaskRepository(fastify.db);
+  const redisCache = createRedisCacheService({ redis: fastify.redis });
+  const taskService = createTaskService({
+    repository: taskRepository,
+    cache: redisCache,
+  });
+  const referenceService = createReferenceService({
+    cache: redisCache,
+  });
+
   fastify.decorate('taskRepository', taskRepository);
-  setTaskRepository(taskRepository);
+  fastify.decorate('redisCache', redisCache);
+  setTaskService(taskService);
+  setReferenceService(referenceService);
 
   try {
     await backupData({ repository: taskRepository, log: fastify.log });
