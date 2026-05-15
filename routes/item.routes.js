@@ -32,6 +32,10 @@ const itemMutationResponseSchema = {
 };
 
 async function itemRoutes(fastify) {
+  const protectedRoute = {
+    onRequest: [fastify.authenticate],
+  };
+
   fastify.get(
     '/items/export',
     {
@@ -55,6 +59,7 @@ async function itemRoutes(fastify) {
   fastify.post(
     '/items/import',
     {
+      ...protectedRoute,
       schema: {
         response: {
           200: itemImportResponseSchema,
@@ -67,6 +72,7 @@ async function itemRoutes(fastify) {
   fastify.post(
     '/items/:id/image',
     {
+      ...protectedRoute,
       schema: {
         params: taskIdParamsSchema,
         response: {
@@ -119,6 +125,7 @@ async function itemRoutes(fastify) {
   fastify.post(
     '/items',
     {
+      ...protectedRoute,
       schema: {
         body: taskCreateBodySchema,
         response: {
@@ -132,6 +139,7 @@ async function itemRoutes(fastify) {
   fastify.patch(
     '/items/:id',
     {
+      ...protectedRoute,
       schema: {
         params: taskIdParamsSchema,
         body: taskUpdateBodySchema,
@@ -146,6 +154,7 @@ async function itemRoutes(fastify) {
   fastify.delete(
     '/items/:id',
     {
+      ...protectedRoute,
       schema: {
         params: taskIdParamsSchema,
         response: {

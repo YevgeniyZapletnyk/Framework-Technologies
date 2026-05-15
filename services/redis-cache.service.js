@@ -1,8 +1,10 @@
 import {
-  REDIS_KEYS,
   REDIS_TTL_SECONDS,
   getItemsV2ListCacheKey,
   getItemsV2ListCachePattern,
+  getAccessBlacklistKey,
+  getRefreshTokenKey,
+  REDIS_KEYS,
 } from '#constants/index';
 
 async function scanKeys(redis, pattern) {
@@ -75,12 +77,43 @@ function createRedisCacheService({ redis }) {
     await redis.del(...keys);
   }
 
+  async function setRefreshToken(userId, token) {
+    await redis.set(
+      getRefreshTokenKey(userId),
+      token,
+      'EX',
+      REDIS_TTL_SECONDS.refreshToken,
+    );
+  }
+
+  async function getRefreshToken(userId) {
+    return redis.get(getRefreshTokenKey(userId));
+  }
+
+  async function deleteRefreshToken(userId) {
+    await redis.del(getRefreshTokenKey(userId));
+  }
+
+  async function blacklistAccessToken(jti, ttlSeconds) {
+    await redis.set(getAccessBlacklistKey(jti), '1', 'EX', ttlSeconds);
+  }
+
+  async function isAccessTokenBlacklisted(jti) {
+    const exists = await redis.exists(getAccessBlacklistKey(jti));
+    return exists === 1;
+  }
+
   return {
     getReferenceData,
     setReferenceData,
     getItemsV2List,
     setItemsV2ListByKey,
     invalidateItemsV2Lists,
+    setRefreshToken,
+    getRefreshToken,
+    deleteRefreshToken,
+    blacklistAccessToken,
+    isAccessTokenBlacklisted,
   };
 }
 

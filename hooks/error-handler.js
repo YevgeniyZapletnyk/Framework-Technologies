@@ -22,6 +22,13 @@ function errorHandler(error, request, reply) {
     });
   }
 
+  if (error.code?.startsWith('FST_JWT_')) {
+    request.log.warn({ err: error, ...context }, 'JWT authentication error');
+    return reply.status(401).send({
+      error: ERROR_MESSAGES.UNAUTHORIZED,
+    });
+  }
+
   if (error.statusCode && error.statusCode < 500) {
     request.log.warn({ err: error, ...context }, 'Handled client error');
     return reply.status(error.statusCode).send({

@@ -2,17 +2,57 @@ function buildOpenApiSpec() {
   return {
     openapi: '3.0.3',
     info: {
-      title: 'Framework Technologies Lab 6 API',
-      version: '6.0.0',
+      title: 'Framework Technologies Lab 9 API',
+      version: '9.0.0',
       description:
-        'REST API for tasks/items with versioning, pagination, rate limiting, details fetch, and GitHub analytics.',
+        'REST API for items with JWT authentication, Redis-backed refresh tokens, blacklist checks, pagination, and Swagger documentation.',
     },
     servers: [
       {
         url: 'http://localhost:3000',
       },
     ],
+    components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          description:
+            'Use the Authorization header in the format: Bearer <access_token>',
+        },
+      },
+    },
     paths: {
+      '/auth/register': {
+        post: {
+          summary: 'Register a new user',
+          description:
+            'Creates a user with a hashed password. The password field is never returned.',
+        },
+      },
+      '/auth/login': {
+        post: {
+          summary: 'Login and get tokens',
+          description:
+            'Returns an access token in the response body and stores a refresh token in an httpOnly cookie.',
+        },
+      },
+      '/auth/refresh': {
+        post: {
+          summary: 'Refresh access token',
+          description:
+            'Validates the refresh token from the httpOnly cookie and returns a new access token.',
+        },
+      },
+      '/auth/logout': {
+        post: {
+          summary: 'Logout user',
+          security: [{ bearerAuth: [] }],
+          description:
+            'Blacklists the current access token until it expires and deletes the stored refresh token.',
+        },
+      },
       '/api/v1/health': { get: { summary: 'Public health check' } },
       '/api/v1/health/details': {
         get: { summary: 'Detailed health check (admin key required)' },
@@ -27,7 +67,10 @@ function buildOpenApiSpec() {
       },
       '/api/v1/items': {
         get: { summary: 'Get items (v1, no pagination)' },
-        post: { summary: 'Create item' },
+        post: {
+          summary: 'Create item',
+          security: [{ bearerAuth: [] }],
+        },
       },
       '/api/v1/items/export': { get: { summary: 'Export items to CSV' } },
       '/api/v1/items/stream': {
@@ -37,14 +80,28 @@ function buildOpenApiSpec() {
         get: { summary: 'WebSocket item updates stream' },
       },
       '/api/v1/items/import': {
-        post: { summary: 'Import items from CSV or JSON' },
+        post: {
+          summary: 'Import items from CSV or JSON',
+          security: [{ bearerAuth: [] }],
+        },
       },
       '/api/v1/items/{id}': {
         get: { summary: 'Get item by id' },
-        patch: { summary: 'Update item' },
-        delete: { summary: 'Delete item' },
+        patch: {
+          summary: 'Update item',
+          security: [{ bearerAuth: [] }],
+        },
+        delete: {
+          summary: 'Delete item',
+          security: [{ bearerAuth: [] }],
+        },
       },
-      '/api/v1/items/{id}/image': { post: { summary: 'Upload item image' } },
+      '/api/v1/items/{id}/image': {
+        post: {
+          summary: 'Upload item image',
+          security: [{ bearerAuth: [] }],
+        },
+      },
       '/api/v1/items/{id}/details': {
         get: { summary: 'Get item with external priority details' },
       },
