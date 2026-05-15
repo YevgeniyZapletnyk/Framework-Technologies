@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import envSchema from '#schemas/env.schema';
 
-function parseDotenvFile() {
+function parseDotenvFile(fileName = '.env') {
   try {
-    const envFile = new URL('../.env', import.meta.url);
+    const envFile = new URL(`../${fileName}`, import.meta.url);
     const content = readFileSync(envFile, 'utf8');
 
     return content.split(/\r?\n/).reduce((accumulator, line) => {
@@ -83,7 +83,18 @@ function validateEnv(rawEnv, schema = envSchema) {
 }
 
 function loadEnvConfig(schema = envSchema, runtimeEnv = {}) {
-  return validateEnv({ ...runtimeEnv, ...parseDotenvFile() }, schema);
+  const dotenvFile =
+    runtimeEnv.NODE_ENV === 'test' || process.env.NODE_ENV === 'test'
+      ? '.env.test'
+      : '.env';
+
+  return validateEnv(
+    {
+      ...parseDotenvFile(dotenvFile),
+      ...runtimeEnv,
+    },
+    schema,
+  );
 }
 
 export { parseDotenvFile, validateEnv, loadEnvConfig };

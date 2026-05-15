@@ -22,6 +22,10 @@ async function registerMysql(fastify) {
       'Failed to connect to MySQL. Shutting down process.',
     );
     await pool.end().catch(() => {});
+    if (fastify.config.NODE_ENV === 'test') {
+      throw error;
+    }
+
     process.exit(1);
   }
 

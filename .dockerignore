@@ -1,0 +1,10 @@
+.git
+.gitignore
+coverage
+.test-data
+node_modules
+tests
+test-files
+uploads
+data/backups
+npm-debug.log

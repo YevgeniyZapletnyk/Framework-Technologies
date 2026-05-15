@@ -20,7 +20,7 @@ const envSchema = {
     HOSTNAME: { type: 'string', default: '127.0.0.1' },
     NODE_ENV: {
       type: 'string',
-      enum: ['development', 'production'],
+      enum: ['development', 'test', 'production'],
       default: 'development',
     },
     ADMIN_API_KEY: { type: 'string', minLength: 1 },

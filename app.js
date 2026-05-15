@@ -37,6 +37,10 @@ import { REDIS_TTL_SECONDS } from '#constants/index';
 import { randomUUID } from 'node:crypto';
 
 function readNodeEnvFromDotenv() {
+  if (process.env.NODE_ENV) {
+    return process.env.NODE_ENV;
+  }
+
   try {
     const envFile = new URL('./.env', import.meta.url);
     const envContent = readFileSync(envFile, 'utf8');
@@ -66,11 +70,12 @@ function buildLoggerOptions(nodeEnv) {
   };
 }
 
-async function buildApp() {
+async function buildApp(options = {}) {
+  const { logger = undefined, startupBackupEnabled = true } = options;
   const nodeEnv = readNodeEnvFromDotenv();
 
   const fastify = Fastify({
-    logger: buildLoggerOptions(nodeEnv),
+    logger: logger ?? buildLoggerOptions(nodeEnv),
     disableRequestLogging: true,
   });
 
@@ -134,10 +139,12 @@ async function buildApp() {
   setAuthService(authService);
   setReferenceService(referenceService);
 
-  try {
-    await backupData({ repository: taskRepository, log: fastify.log });
-  } catch (error) {
-    fastify.log.warn({ err: error }, 'Startup backup failed');
+  if (startupBackupEnabled) {
+    try {
+      await backupData({ repository: taskRepository, log: fastify.log });
+    } catch (error) {
+      fastify.log.warn({ err: error }, 'Startup backup failed');
+    }
   }
 
   fastify.addHook('onResponse', async (request, reply) => {
