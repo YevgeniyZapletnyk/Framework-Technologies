@@ -1,4 +1,5 @@
 import controller from '#controllers/item.controller';
+import authController from '#controllers/auth.controller';
 import {
   taskCreateBodySchema,
   taskUpdateBodySchema,
@@ -52,31 +53,6 @@ async function itemRoutes(fastify) {
     controller.streamItems,
   );
 
-  fastify.post(
-    '/items/import',
-    {
-      schema: {
-        response: {
-          200: itemImportResponseSchema,
-        },
-      },
-    },
-    controller.importItems,
-  );
-
-  fastify.post(
-    '/items/:id/image',
-    {
-      schema: {
-        params: taskIdParamsSchema,
-        response: {
-          200: itemImageUploadResponseSchema,
-        },
-      },
-    },
-    controller.uploadItemImage,
-  );
-
   fastify.get(
     '/items',
     {
@@ -116,45 +92,80 @@ async function itemRoutes(fastify) {
     controller.getItemById,
   );
 
-  fastify.post(
-    '/items',
-    {
-      schema: {
-        body: taskCreateBodySchema,
-        response: {
-          201: itemMutationResponseSchema,
-        },
-      },
-    },
-    controller.createItem,
-  );
+  await fastify.register(async function protectedItemRoutes(protectedFastify) {
+    protectedFastify.addHook('onRequest', async (request, reply) => {
+      if (!request.url.startsWith('/api/v1/items')) {
+        return;
+      }
 
-  fastify.patch(
-    '/items/:id',
-    {
-      schema: {
-        params: taskIdParamsSchema,
-        body: taskUpdateBodySchema,
-        response: {
-          200: itemMutationResponseSchema,
-        },
-      },
-    },
-    controller.updateItem,
-  );
+      return authController.requireSession(request, reply);
+    });
 
-  fastify.delete(
-    '/items/:id',
-    {
-      schema: {
-        params: taskIdParamsSchema,
-        response: {
-          200: taskDeleteResponseSchema,
+    protectedFastify.post(
+      '/items/import',
+      {
+        schema: {
+          response: {
+            200: itemImportResponseSchema,
+          },
         },
       },
-    },
-    controller.deleteItem,
-  );
+      controller.importItems,
+    );
+
+    protectedFastify.post(
+      '/items/:id/image',
+      {
+        schema: {
+          params: taskIdParamsSchema,
+          response: {
+            200: itemImageUploadResponseSchema,
+          },
+        },
+      },
+      controller.uploadItemImage,
+    );
+
+    protectedFastify.post(
+      '/items',
+      {
+        schema: {
+          body: taskCreateBodySchema,
+          response: {
+            201: itemMutationResponseSchema,
+          },
+        },
+      },
+      controller.createItem,
+    );
+
+    protectedFastify.patch(
+      '/items/:id',
+      {
+        schema: {
+          params: taskIdParamsSchema,
+          body: taskUpdateBodySchema,
+          response: {
+            200: itemMutationResponseSchema,
+          },
+        },
+      },
+      controller.updateItem,
+    );
+
+    protectedFastify.delete(
+      '/items/:id',
+      {
+        schema: {
+          params: taskIdParamsSchema,
+          response: {
+            200: taskDeleteResponseSchema,
+          },
+        },
+      },
+      controller.deleteItem,
+    );
+  });
 }
 
 export default itemRoutes;

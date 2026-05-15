@@ -43,6 +43,7 @@
     "url": "git+https://github.com/YevgeniyZapletnyk/Framework-Technologies.git"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.0.2",
     "@fastify/cors": "^11.1.0",
     "@fastify/env": "^5.0.3",
     "@fastify/helmet": "^13.0.2",
@@ -50,11 +51,14 @@
     "@fastify/rate-limit": "^10.3.0",
     "@fastify/redis": "^7.2.0",
     "@fastify/sensible": "^6.0.3",
+    "@fastify/session": "^11.1.1",
     "@fastify/static": "^8.2.0",
     "@fastify/websocket": "^11.2.0",
+    "argon2": "^0.44.0",
     "drizzle-orm": "^0.45.2",
     "fastify": "^5.8.2",
     "fastify-plugin": "^5.1.0",
+    "fastify-session-redis-store": "^7.1.2",
     "mysql2": "^3.22.3"
   },
   "devDependencies": {

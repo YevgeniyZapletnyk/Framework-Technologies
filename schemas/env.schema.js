@@ -13,6 +13,7 @@ const envSchema = {
     'MYSQL_DB',
     'REDIS_HOST',
     'REDIS_PORT',
+    'SESSION_SECRET',
   ],
   properties: {
     PORT: { type: 'integer', default: 3000 },
@@ -31,6 +32,7 @@ const envSchema = {
     MYSQL_DB: { type: 'string', minLength: 1 },
     REDIS_HOST: { type: 'string', default: '127.0.0.1' },
     REDIS_PORT: { type: 'integer', default: 6379 },
+    SESSION_SECRET: { type: 'string', minLength: 32 },
   },
 };
 

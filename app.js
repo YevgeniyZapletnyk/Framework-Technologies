@@ -4,6 +4,7 @@ import registerEnv from '#plugins/env.plugin';
 import registerMysql from './db/mysql.js';
 import registerDrizzle from './db/drizzle.js';
 import registerRedis from '#plugins/redis.plugin';
+import registerSession from '#plugins/session.plugin';
 import registerSensible from '#plugins/sensible.plugin';
 import registerHelmet from '#plugins/helmet.plugin';
 import registerCors from '#plugins/cors.plugin';
@@ -13,6 +14,7 @@ import registerWebsocket from '#plugins/websocket.plugin';
 import registerDocs from '#plugins/docs.plugin';
 import registerApiV1 from '#plugins/api-v1.plugin';
 import registerApiV2 from '#plugins/api-v2.plugin';
+import authRoutes from '#routes/auth.routes';
 import taskRoutes from '#routes/task.routes';
 import healthRoutes from '#routes/health.routes';
 import itemRoutes from '#routes/item.routes';
@@ -22,7 +24,10 @@ import { taskSchema } from '#schemas/task.schema';
 import errorHandler from '#hooks/error-handler';
 import backupData from '#utils/backup';
 import { createTaskRepository } from '#repositories/task.repository';
+import { createUserRepository } from '#repositories/user.repository';
 import { createRedisCacheService } from '#services/redis-cache.service';
+import { authUserSchema } from '#schemas/auth.schema';
+import { createAuthService, setAuthService } from '#services/auth.service';
 import { createTaskService, setTaskService } from '#services/task.service';
 import {
   createReferenceService,
@@ -71,6 +76,7 @@ async function buildApp() {
   await fastify.register(registerMysql);
   await fastify.register(registerDrizzle);
   await fastify.register(registerRedis);
+  await fastify.register(registerSession);
   await registerHelmet(fastify);
   await registerCors(fastify);
   await registerSensible(fastify);
@@ -80,17 +86,23 @@ async function buildApp() {
   await registerDocs(fastify);
 
   const taskRepository = createTaskRepository(fastify.db);
+  const userRepository = createUserRepository(fastify.db);
   const redisCache = createRedisCacheService({ redis: fastify.redis });
   const taskService = createTaskService({
     repository: taskRepository,
     cache: redisCache,
+  });
+  const authService = createAuthService({
+    userRepository,
   });
   const referenceService = createReferenceService({
     cache: redisCache,
   });
 
   fastify.decorate('taskRepository', taskRepository);
+  fastify.decorate('userRepository', userRepository);
   fastify.decorate('redisCache', redisCache);
+  setAuthService(authService);
   setTaskService(taskService);
   setReferenceService(referenceService);
 
@@ -133,12 +145,14 @@ async function buildApp() {
   fastify.setErrorHandler(errorHandler);
 
   fastify.addSchema(taskSchema);
+  fastify.addSchema(authUserSchema);
 
   fastify.setNotFoundHandler(async (request, reply) => {
     return reply.notFound('Route not found');
   });
 
   await fastify.register(healthRoutes);
+  await fastify.register(authRoutes, { prefix: '/auth' });
   await fastify.register(taskRoutes);
   await fastify.register(itemRoutes);
   await fastify.register(backupRoutes);

@@ -17,6 +17,15 @@ function buildOpenApiSpec() {
       '/api/v1/health/details': {
         get: { summary: 'Detailed health check (admin key required)' },
       },
+      '/auth/register': {
+        post: { summary: 'Register user and save hashed password' },
+      },
+      '/auth/login': {
+        post: { summary: 'Login user and create session in Redis' },
+      },
+      '/auth/logout': {
+        post: { summary: 'Logout user and destroy session' },
+      },
       '/api/v1/tasks': {
         get: { summary: 'Get tasks' },
         post: { summary: 'Create task' },
@@ -27,7 +36,7 @@ function buildOpenApiSpec() {
       },
       '/api/v1/items': {
         get: { summary: 'Get items (v1, no pagination)' },
-        post: { summary: 'Create item' },
+        post: { summary: 'Create item (session required)' },
       },
       '/api/v1/items/export': { get: { summary: 'Export items to CSV' } },
       '/api/v1/items/stream': {
@@ -37,14 +46,16 @@ function buildOpenApiSpec() {
         get: { summary: 'WebSocket item updates stream' },
       },
       '/api/v1/items/import': {
-        post: { summary: 'Import items from CSV or JSON' },
+        post: { summary: 'Import items from CSV or JSON (session required)' },
       },
       '/api/v1/items/{id}': {
         get: { summary: 'Get item by id' },
-        patch: { summary: 'Update item' },
-        delete: { summary: 'Delete item' },
+        patch: { summary: 'Update item (session required)' },
+        delete: { summary: 'Delete item (session required)' },
       },
-      '/api/v1/items/{id}/image': { post: { summary: 'Upload item image' } },
+      '/api/v1/items/{id}/image': {
+        post: { summary: 'Upload item image (session required)' },
+      },
       '/api/v1/items/{id}/details': {
         get: { summary: 'Get item with external priority details' },
       },
